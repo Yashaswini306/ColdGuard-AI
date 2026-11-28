@@ -1,0 +1,24 @@
+{
+  "feature_cols": [
+    "current_temp",
+    "current_humidity",
+    "ambient_temp",
+    "compressor_load_pct",
+    "door_open_events_last_hour",
+    "temp_rate_of_change",
+    "humidity_rate_of_change",
+    "temp_rolling_mean_15m",
+    "temp_rolling_std_15m",
+    "temp_distance_to_max",
+    "sensor_jitter",
+    "product_min_temp",
+    "product_max_temp",
+    "transit_duration_hours"
+  ],
+  "anomaly_feature_cols": [
+    "current_temp",
+    "temp_rate_of_change",
+    "sensor_jitter",
+    "temp_rolling_std_15m"
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "dataset_summary": {
+    "total_samples": 6600,
+    "train_samples": 4950,
+    "test_samples": 1650,
+    "positive_excursion_rate": 0.3422727272727273,
+    "sensor_anomaly_rate": 0.07681818181818181
+  },
+  "excursion_classifier": {
+    "model_type": "XGBoost Classifier",
+    "precision": 0.9600694444444444,
+    "recall": 0.9787610619469026,
+    "f1_score": 0.9693251533742331,
+    "roc_auc": 0.9979837690143142,
+    "confusion_matrix": [
+      [
+        1062,
+        23
+      ],
+      [
+        12,
+        553
+      ]
+    ],
+    "hyperparameters": {
+      "n_estimators": 120,
+      "max_depth": 5,
+      "learning_rate": 0.08,
+      "subsample": 0.85,
+      "colsample_bytree": 0.85
+    }
+  },
+  "temperature_regressor": {
+    "model_type": "XGBoost Regressor (30m ahead)",
+    "mae_celsius": 0.4016569828089801,
+    "rmse_celsius": 0.9054843298344187,
+    "r2_score": 0.9797854670992546,
+    "hyperparameters": {
+      "n_estimators": 140,
+      "max_depth": 5,
+      "learning_rate": 0.07
+    }
+  },
+  "sensor_anomaly_detector": {
+    "model_type": "Isolation Forest",
+    "f1_score": 0.39869281045751637,
+    "recall": 0.48412698412698413,
+    "features_used": [
+      "current_temp",
+      "temp_rate_of_change",
+      "sensor_jitter",
+      "temp_rolling_std_15m"
+    ]
+  },
+  "shap_global_feature_importance": {
+    "compressor_load_pct": 1.9033660888671875,
+    "humidity_rate_of_change": 1.4897147417068481,
+    "temp_rolling_std_15m": 1.0721311569213867,
+    "transit_duration_hours": 0.7820178866386414,
+    "current_humidity": 0.3245411217212677,
+    "sensor_jitter": 0.29789838194847107,
+    "temp_rate_of_change": 0.285127729177475,
+    "current_temp": 0.26167476177215576,
+    "temp_distance_to_max": 0.22646647691726685,
+    "ambient_temp": 0.1750165969133377,
+    "temp_rolling_mean_15m": 0.1593066155910492,
+    "product_min_temp": 0.05542406067252159,
+    "door_open_events_last_hour": 0.0,
+    "product_max_temp": 0.0
+  }
+}
