@@ -80,3 +80,41 @@ def root():
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("backend.main:app", host="0.0.0.0", port=8000, reload=True)
+    from io import BytesIO
+from fastapi import UploadFile, File, HTTPException
+import pandas as pd
+from ml.feature_builder import prepare_external_dataframe
+
+@app.post("/api/data/upload")
+async def upload_custom_dataset(file: UploadFile = File(...)):
+    contents = await file.read()
+    filename = file.filename.lower()
+
+    try:
+        if filename.endswith(".csv"):
+            raw_df = pd.read_csv(BytesIO(contents))
+        elif filename.endswith((".xlsx", ".xls")):
+            raw_df = pd.read_excel(BytesIO(contents))
+        else:
+            raise HTTPException(status_code=400, detail="Only .csv or .xlsx files are supported.")
+
+        features_df = prepare_external_dataframe(raw_df)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+
+    # Run batch predictions using your loaded ColdGuardPredictor instance
+    results = []
+    for idx, row in features_df.iterrows():
+        pred = predictor.predict(row.to_dict())
+        results.append({
+            "row": int(idx) + 1,
+            "current_temp": float(row["current_temp"]),
+            "current_humidity": float(row["current_humidity"]),
+            **pred,
+        })
+
+    return {
+        "filename": file.filename,
+        "total_rows": len(results),
+        "predictions": results,
+    }
