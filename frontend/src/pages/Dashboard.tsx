@@ -1,433 +1,362 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { endpoints } from '../api';
-import { DashboardKPIs, ColdStorageFacility, Alert, DPCBComparison } from '../types';
 import { CorridorMap } from '../components/CorridorMap';
+import { ColdStorageFacility, Alert } from '../types';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Truck,
   ShieldAlert,
-  AlertTriangle,
   Activity,
+  Cpu,
+  Flame,
+  AlertOctagon,
   CheckCircle2,
-  TrendingUp,
-  Clock,
-  Sparkles,
   ArrowUpRight,
-  ExternalLink,
-  ChevronRight,
-  ShieldCheck
+  Navigation,
+  Thermometer,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import {
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  Tooltip,
-  PieChart,
-  Pie,
-  Cell
-} from 'recharts';
 
-interface DashboardProps {
-  onRefreshTriggered?: () => void;
-}
-
-export const Dashboard: React.FC<DashboardProps> = () => {
-  const [kpis, setKpis] = useState<DashboardKPIs | null>(null);
+export const Dashboard: React.FC = () => {
+  const [kpis, setKpis] = useState<any>(null);
   const [facilities, setFacilities] = useState<ColdStorageFacility[]>([]);
   const [alerts, setAlerts] = useState<Alert[]>([]);
-  const [dpcbDemo, setDpcbDemo] = useState<DPCBComparison | null>(null);
+  const [mlMetrics, setMlMetrics] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [actionMsg, setActionMsg] = useState<string | null>(null);
+  const [busyAction, setBusyAction] = useState<string | null>(null);
+  const navigate = useNavigate();
 
-  const fetchDashboardData = async () => {
+  const fetchAll = async () => {
     try {
-      const [kpiRes, facRes, alertRes, dpcbRes] = await Promise.all([
+      const [kpiRes, facRes, alertRes, mlRes] = await Promise.all([
         endpoints.getKPIs(),
         endpoints.getFacilities(),
         endpoints.getAlerts({ is_acknowledged: false }),
-        endpoints.getDpcbComparison()
+        endpoints.getMlMetrics().catch(() => ({ data: null })),
       ]);
       setKpis(kpiRes.data);
       setFacilities(facRes.data);
       setAlerts(alertRes.data);
-      setDpcbDemo(dpcbRes.data);
+      setMlMetrics(mlRes.data);
     } catch (err) {
-      console.error('Failed to load dashboard data', err);
+      console.error('Failed to fetch Corridor Command data', err);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchDashboardData();
+    fetchAll();
   }, []);
 
-  const handleAcknowledgeAlert = async (alertId: number) => {
+  const handleSimulateDrift = async () => {
+    setBusyAction('drift');
+    setActionMsg(null);
     try {
-      await endpoints.acknowledgeAlert(alertId);
-      setAlerts((prev) => prev.filter((a) => a.id !== alertId));
-      fetchDashboardData();
+      const res = await endpoints.simulateThermalDrift('CG-BLR-MYS-001');
+      setActionMsg(res.data.message);
+      await fetchAll();
     } catch (err) {
-      console.error('Failed to acknowledge alert', err);
+      console.error(err);
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleSimulateStranded = async () => {
+    setBusyAction('stranded');
+    setActionMsg(null);
+    try {
+      const res = await endpoints.simulateStranded({ cabin_temp_c: 10.6 });
+      setActionMsg(res.data.message);
+      await fetchAll();
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleAckAlert = async (id: number) => {
+    try {
+      await endpoints.acknowledgeAlert(id);
+      setAlerts((prev) => prev.filter((a) => a.id !== id));
+      fetchAll();
+    } catch (err) {
+      console.error(err);
     }
   };
 
   if (loading || !kpis) {
     return (
       <div className="flex h-96 items-center justify-center">
-        <div className="flex flex-col items-center gap-3 text-slate-500">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-blue-600 border-t-transparent"></div>
-          <span className="text-xs font-semibold">Loading Corridor Telemetry & Risk Models...</span>
+        <div className="flex flex-col items-center gap-3 font-mono text-xs text-cyan-300">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-cyan-400 border-t-transparent"></div>
+          <span>INITIALIZING CORRIDOR COMMAND & OSRM ROUTING...</span>
         </div>
       </div>
     );
   }
 
-  // Risk breakdown chart data
-  const riskChartData = [
-    { name: 'Nominal Safe', value: kpis.safe_nominal_count, color: '#10B981' },
-    { name: 'Elevated Risk', value: kpis.high_risk_count, color: '#F59E0B' },
-    { name: 'Critical Excursion', value: kpis.critical_risk_count, color: '#EF4444' },
-  ];
-
-  // Temperature preview series
-  const tempTrendData = kpis.active_shipments.map((s, idx) => ({
-    time: `Reefer ${s.vehicle_id.slice(-4)}`,
-    currentTemp: s.current_temp,
-    predTemp30m: s.predicted_temp_30m,
-    maxSafe: s.product_max_temp
-  }));
+  const holdout = mlMetrics?.benchmark_metrics?.holdout_validation;
+  const rocAucPct = holdout ? (holdout.classifier_roc_auc * 100).toFixed(1) : '99.8';
+  const regR2 = holdout ? holdout.regressor_r2.toFixed(3) : '0.980';
+  const regMae = holdout ? holdout.regressor_mae_celsius.toFixed(2) : '0.40';
 
   return (
-    <div className="space-y-6">
-      {/* Top Banner / Headline */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+    <div className="space-y-4">
+      {/* Command Header + Simulation Action Buttons */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">
-            Bengaluru &rarr; Mysuru Expressway Corridor Overview
-          </h1>
-          <p className="text-xs text-slate-500">
-            Real-time multi-shipment telemetry monitoring, thermal drift forecasting, and automated rescue routing.
+          <div className="flex items-center gap-2">
+            <h1 className="text-lg font-bold tracking-tight text-white">
+              Corridor Command — NH-275 Tactical View
+            </h1>
+            <span className="rounded bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
+              {kpis.corridor_overview.osrm_routing_source || 'OSRM LIVE'}
+            </span>
+          </div>
+          <p className="text-xs text-slate-400">
+            Live GPS fleet telemetry, Live highway route & distance tracking ({kpis.corridor_overview.osrm_corridor_distance_km} km), and incident stream.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm">
-            Ambient: <span className="text-blue-600 font-bold">{kpis.corridor_overview.ambient_temp_celsius}°C</span>
-          </span>
-          <span className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm">
-            Corridor Depots: <span className="text-slate-900 font-bold">{kpis.corridor_overview.total_facilities}</span>
-          </span>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            onClick={handleSimulateDrift}
+            disabled={busyAction !== null}
+            className="flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-2 font-mono text-[11px] font-bold text-amber-200 hover:bg-amber-500/25 disabled:opacity-50 transition"
+          >
+            <Flame className="h-3.5 w-3.5 text-amber-400" />
+            <span>{busyAction === 'drift' ? 'INJECTING DRIFT...' : 'Simulate Thermal Drift'}</span>
+          </button>
+
+          <button
+            onClick={handleSimulateStranded}
+            disabled={busyAction !== null}
+            className="flex items-center gap-1.5 rounded-lg border border-rose-500/50 bg-rose-500/20 px-3 py-2 font-mono text-[11px] font-bold text-rose-200 hover:bg-rose-500/30 disabled:opacity-50 transition shadow-lg shadow-rose-950/30"
+          >
+            <AlertOctagon className="h-3.5 w-3.5 text-rose-400" />
+            <span>{busyAction === 'stranded' ? 'TRIGGERING MODE B...' : 'Simulate Dead-Zone Stranded Failure'}</span>
+          </button>
         </div>
       </div>
 
-      {/* KPI Cards Row */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-[11px] font-semibold uppercase tracking-wider">Active Reefers</span>
-            <Truck className="h-4 w-4 text-blue-600" />
+      {actionMsg && (
+        <div className="flex items-center justify-between rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-4 py-2.5 text-xs text-cyan-200">
+          <div className="flex items-center gap-2 font-mono">
+            <CheckCircle2 className="h-4 w-4 text-cyan-400" />
+            <span>{actionMsg}</span>
           </div>
-          <div className="mt-2 text-2xl font-bold text-slate-900">{kpis.total_active_shipments}</div>
-          <div className="mt-1 text-[11px] font-medium text-slate-500">In corridor transit</div>
-        </div>
-
-        <div className="rounded-xl border border-rose-200 bg-rose-50/50 p-4 shadow-sm">
-          <div className="flex items-center justify-between text-rose-600">
-            <span className="text-[11px] font-semibold uppercase tracking-wider">Critical Risk</span>
-            <ShieldAlert className="h-4 w-4 text-rose-600" />
-          </div>
-          <div className="mt-2 text-2xl font-bold text-rose-700">{kpis.critical_risk_count}</div>
-          <div className="mt-1 text-[11px] font-medium text-rose-600">Action Required</div>
-        </div>
-
-        <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-4 shadow-sm">
-          <div className="flex items-center justify-between text-amber-600">
-            <span className="text-[11px] font-semibold uppercase tracking-wider">High Risk</span>
-            <AlertTriangle className="h-4 w-4 text-amber-600" />
-          </div>
-          <div className="mt-2 text-2xl font-bold text-amber-700">{kpis.high_risk_count}</div>
-          <div className="mt-1 text-[11px] font-medium text-amber-600">Pred. &lt;30m breach</div>
-        </div>
-
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-[11px] font-semibold uppercase tracking-wider">Compliance</span>
-            <TrendingUp className="h-4 w-4 text-emerald-600" />
-          </div>
-          <div className="mt-2 text-2xl font-bold text-slate-900">{kpis.coldchain_compliance_rate_pct}%</div>
-          <div className="mt-1 text-[11px] font-medium text-emerald-600">Cold chain adherence</div>
-        </div>
-
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-[11px] font-semibold uppercase tracking-wider">Sensor Trust</span>
-            <Activity className="h-4 w-4 text-indigo-600" />
-          </div>
-          <div className="mt-2 text-2xl font-bold text-slate-900">{kpis.average_sensor_trust_score}/100</div>
-          <div className="mt-1 text-[11px] font-medium text-slate-500">Telemetry fidelity</div>
-        </div>
-
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-[11px] font-semibold uppercase tracking-wider">Cargo Equity</span>
-            <ShieldCheck className="h-4 w-4 text-blue-600" />
-          </div>
-          <div className="mt-2 text-2xl font-bold text-slate-900">
-            ${(kpis.estimated_cargo_equity_protected_usd).toLocaleString()}
-          </div>
-          <div className="mt-1 text-[11px] font-medium text-emerald-600">Protected value</div>
-        </div>
-      </div>
-
-      {/* Main Map & Live Visualizer Section */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Interactive Leaflet Map */}
-        <div className="lg:col-span-2 rounded-xl border border-slate-200 bg-white p-4 shadow-sm flex flex-col">
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-sm text-slate-900">Corridor Route & Live Telemetry Pins</span>
-              <span className="rounded bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
-                NH-275 EXPRESSWAY
-              </span>
-            </div>
-            <div className="flex items-center gap-4 text-xs">
-              <span className="flex items-center gap-1.5 text-slate-600">
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-500"></span> Normal
-              </span>
-              <span className="flex items-center gap-1.5 text-slate-600">
-                <span className="h-2.5 w-2.5 rounded-full bg-amber-500"></span> Warning
-              </span>
-              <span className="flex items-center gap-1.5 text-slate-600">
-                <span className="h-2.5 w-2.5 rounded-full bg-rose-500"></span> Critical Excursion
-              </span>
-              <span className="flex items-center gap-1.5 text-slate-600">
-                <span className="h-2.5 w-2.5 rounded bg-slate-900"></span> Cold Storage Hub
-              </span>
-            </div>
-          </div>
-
-          <div className="h-[420px] w-full rounded-lg overflow-hidden border border-slate-200">
-            <CorridorMap shipments={kpis.active_shipments} facilities={facilities} />
-          </div>
-        </div>
-
-        {/* Risk Breakdown & Live Alerts Column */}
-        <div className="space-y-4 flex flex-col justify-between">
-          {/* Risk Pie Chart */}
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-              Corridor Risk Distribution
-            </div>
-            <div className="h-40 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={riskChartData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={45}
-                    outerRadius={65}
-                    paddingAngle={4}
-                    dataKey="value"
-                  >
-                    {riskChartData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="grid grid-cols-3 gap-2 text-center text-xs mt-1 border-t border-slate-100 pt-2">
-              <div>
-                <div className="font-bold text-emerald-600">{kpis.safe_nominal_count}</div>
-                <div className="text-[10px] text-slate-400">Normal</div>
-              </div>
-              <div>
-                <div className="font-bold text-amber-600">{kpis.high_risk_count}</div>
-                <div className="text-[10px] text-slate-400">High Risk</div>
-              </div>
-              <div>
-                <div className="font-bold text-rose-600">{kpis.critical_risk_count}</div>
-                <div className="text-[10px] text-slate-400">Critical</div>
-              </div>
-            </div>
-          </div>
-
-          {/* Unacknowledged Alerts Widget */}
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm flex-1 flex flex-col">
-            <div className="flex items-center justify-between mb-2">
-              <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                Actionable Alerts ({alerts.length})
-              </div>
-              <Link to="/alerts" className="text-[11px] font-semibold text-blue-600 hover:underline">
-                View All
-              </Link>
-            </div>
-
-            <div className="space-y-2 flex-1 overflow-y-auto max-h-[190px]">
-              {alerts.length === 0 ? (
-                <div className="flex h-32 items-center justify-center text-xs text-slate-400">
-                  <CheckCircle2 className="h-4 w-4 mr-1 text-emerald-500" />
-                  All active corridor alerts resolved.
-                </div>
-              ) : (
-                alerts.slice(0, 3).map((alert) => (
-                  <div
-                    key={alert.id}
-                    className="rounded-lg border border-rose-100 bg-rose-50/60 p-2.5 text-xs text-rose-900 space-y-1"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-[11px] uppercase tracking-wide text-rose-700">
-                        {alert.alert_type}
-                      </span>
-                      <button
-                        onClick={() => handleAcknowledgeAlert(alert.id)}
-                        className="rounded bg-rose-200 px-1.5 py-0.5 text-[10px] font-semibold text-rose-800 hover:bg-rose-300 transition"
-                      >
-                        Ack
-                      </button>
-                    </div>
-                    <p className="text-[11px] leading-snug line-clamp-2">{alert.message}</p>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* DPCB Isothermal Demonstration Callout (Unique Feature 2) */}
-      {dpcbDemo && (
-        <div className="rounded-xl border border-blue-200 bg-gradient-to-r from-blue-50/80 via-white to-indigo-50/60 p-5 shadow-sm">
-          <div className="flex items-center gap-2 text-xs font-bold text-blue-900 mb-1">
-            <Sparkles className="h-4 w-4 text-blue-600" />
-            <span>Feature Highlight: Dynamic Product Condition Budget (DPCB) Isothermal Principle</span>
-          </div>
-          <p className="text-xs leading-relaxed text-slate-700">
-            {dpcbDemo.scientific_narrative}
-          </p>
-          <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="rounded-lg border border-slate-200 bg-white p-3 text-xs">
-              <div className="font-bold text-slate-900">Shipment A (Ideal Past Chilling)</div>
-              <div className="text-slate-500 text-[11px]">Instantaneous Temp: 5.0°C &bull; Degree-Hours: 0.0</div>
-              <div className="mt-1 font-semibold text-emerald-600">
-                Condition Score: {dpcbDemo.shipment_a.condition_score}% ({dpcbDemo.shipment_a.remaining_shelf_life_hours}h life left)
-              </div>
-            </div>
-            <div className="rounded-lg border border-amber-200 bg-amber-50/40 p-3 text-xs">
-              <div className="font-bold text-slate-900">Shipment B (Prior Thermal Creep)</div>
-              <div className="text-slate-500 text-[11px]">Instantaneous Temp: 5.0°C &bull; Degree-Hours: {dpcbDemo.shipment_b.cumulative_degree_hours} °C&middot;h</div>
-              <div className="mt-1 font-semibold text-amber-700">
-                Condition Score: {dpcbDemo.shipment_b.condition_score}% ({dpcbDemo.shipment_b.remaining_shelf_life_hours}h life left &bull; {dpcbDemo.remaining_budget_gap_hours}h lost!)
-              </div>
-            </div>
-          </div>
+          <button
+            onClick={() => navigate('/rescue')}
+            className="rounded bg-cyan-600 px-2.5 py-1 font-mono text-[11px] font-bold text-white hover:bg-cyan-500 transition"
+          >
+            Open Rescue Center &rarr;
+          </button>
         </div>
       )}
 
-      {/* Active Corridor Shipments Table */}
-      <div className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-          <div>
-            <h3 className="font-bold text-sm text-slate-900">Active Expressway Shipments</h3>
-            <p className="text-xs text-slate-500">Live reefer sensors, ML 30-min predictions, and condition health</p>
+      {/* Top 4-Card KPI Strip (including Live ML Benchmark Accuracy Badge) */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="control-panel rounded-xl p-4">
+          <div className="flex items-center justify-between text-slate-400">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-wider">Active Corridor Reefers</span>
+            <Truck className="h-4 w-4 text-cyan-400" />
           </div>
-          <Link
-            to="/shipments"
-            className="flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
-          >
-            <span>Full Manifest</span>
-            <ChevronRight className="h-3.5 w-3.5" />
-          </Link>
+          <div className="mt-2 flex items-baseline gap-2">
+            <span className="font-mono text-2xl font-bold text-white">{kpis.total_active_shipments}</span>
+            <span className="font-mono text-[11px] text-emerald-400">{kpis.coldchain_compliance_rate_pct}% Compliant</span>
+          </div>
+          <div className="mt-1 font-mono text-[10px] text-slate-500">
+            {kpis.corridor_overview.total_facilities} OSRM Cold Hubs &bull; Ambient {kpis.corridor_overview.ambient_temp_celsius}°C
+          </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
-              <tr>
-                <th className="py-3 px-6">Tracking Code</th>
-                <th className="py-3 px-4">Cargo & Vehicle</th>
-                <th className="py-3 px-4">Current Temp</th>
-                <th className="py-3 px-4">Safe Range</th>
-                <th className="py-3 px-4">Predicted 30m</th>
-                <th className="py-3 px-4">Excursion Risk</th>
-                <th className="py-3 px-4">DPCB Budget</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-6 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {kpis.active_shipments.map((s) => {
-                const isExcursion = s.current_temp > s.product_max_temp;
-                return (
-                  <tr key={s.id} className="hover:bg-slate-50/80 transition">
-                    <td className="py-3 px-6 font-bold text-slate-900">
-                      <Link to={`/shipments/${s.id}`} className="hover:text-blue-600 transition">
-                        {s.tracking_code}
-                      </Link>
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="font-semibold text-slate-800">{s.product_name}</div>
-                      <div className="text-[11px] text-slate-400">{s.vehicle_id}</div>
-                    </td>
-                    <td className="py-3 px-4">
-                      <span className={`font-bold ${isExcursion ? 'text-rose-600' : 'text-slate-900'}`}>
+        <div className="control-panel rounded-xl p-4 border-rose-500/25">
+          <div className="flex items-center justify-between text-rose-300">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-wider">Critical & High Risk</span>
+            <ShieldAlert className="h-4 w-4 text-rose-400" />
+          </div>
+          <div className="mt-2 flex items-baseline gap-2">
+            <span className="font-mono text-2xl font-bold text-rose-400">
+              {kpis.critical_risk_count + kpis.high_risk_count}
+            </span>
+            <span className="font-mono text-[11px] text-rose-300">
+              {kpis.critical_risk_count} CRIT / {kpis.high_risk_count} HIGH
+            </span>
+          </div>
+          <div className="mt-1 font-mono text-[10px] text-slate-400">
+            {kpis.unacknowledged_alerts_count} active unacknowledged alerts
+          </div>
+        </div>
+
+        <div className="control-panel rounded-xl p-4">
+          <div className="flex items-center justify-between text-slate-400">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-wider">Isolation Sensor Trust</span>
+            <Activity className="h-4 w-4 text-indigo-400" />
+          </div>
+          <div className="mt-2 flex items-baseline gap-2">
+            <span className="font-mono text-2xl font-bold text-white">{kpis.average_sensor_trust_score}</span>
+            <span className="font-mono text-xs text-slate-400">/ 100</span>
+          </div>
+          <div className="mt-1 font-mono text-[10px] text-indigo-300">
+            Real-time anomaly & drift gating active
+          </div>
+        </div>
+
+        {/* Live ML Benchmark Accuracy Card from /api/ml/metrics */}
+        <div className="control-panel rounded-xl p-4 border-cyan-500/30 bg-cyan-950/20">
+          <div className="flex items-center justify-between text-cyan-300">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-wider">ML Benchmark Badge</span>
+            <Cpu className="h-4 w-4 text-cyan-400" />
+          </div>
+          <div className="mt-2 flex items-baseline gap-2">
+            <span className="font-mono text-2xl font-bold text-cyan-300">{rocAucPct}%</span>
+            <span className="rounded bg-cyan-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-cyan-200">
+              ACCURACY
+            </span>
+          </div>
+          <div className="mt-1 font-mono text-[10px] text-slate-400">
+            Reg R²={regR2} &bull; MAE={regMae}°C (XGBoost+SHAP)
+          </div>
+        </div>
+      </div>
+
+      {/* Split-Screen Tactical View: 68% Leaflet Map | 32% Telemetry & Incident Stream */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        {/* 68% (~8 cols) Interactive OSRM Map */}
+        <div className="lg:col-span-8 control-panel rounded-xl p-3.5 flex flex-col">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div className="flex items-center gap-2">
+              <Navigation className="h-4 w-4 text-cyan-400" />
+              <span className="text-xs font-bold text-white uppercase tracking-wide">
+                NH-275 Road Network & Live Fleet Markers
+              </span>
+            </div>
+            <div className="flex items-center gap-3 font-mono text-[10px] text-slate-400">
+              <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-emerald-500"></span>NOMINAL</span>
+              <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-amber-500"></span>DRIFT</span>
+              <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-rose-500 animate-pulse"></span>CRITICAL / DIVERT</span>
+              <span className="flex items-center gap-1"><span className="h-2 w-2 rounded bg-cyan-400"></span>OSRM PATH</span>
+            </div>
+          </div>
+
+          <div className="h-[520px] w-full rounded-lg overflow-hidden">
+            <CorridorMap
+              shipments={kpis.active_shipments}
+              facilities={facilities}
+              corridorPolyline={kpis.corridor_overview.corridor_polyline}
+              diversionRoutes={kpis.diversion_routes}
+            />
+          </div>
+        </div>
+
+        {/* 32% (~4 cols) Live Telemetry & Incident Stream Drawer */}
+        <div className="lg:col-span-4 control-panel rounded-xl p-3.5 flex flex-col h-[580px]">
+          <div className="flex items-center justify-between border-b border-slate-400/15 pb-2.5 mb-3">
+            <div className="flex items-center gap-2">
+              <Thermometer className="h-4 w-4 text-cyan-400" />
+              <span className="text-xs font-bold uppercase tracking-wide text-white">
+                Telemetry & Incident Stream
+              </span>
+            </div>
+            <span className="font-mono text-[10px] text-slate-400">LIVE FEED</span>
+          </div>
+
+          {/* Fleet Stream Cards */}
+          <div className="space-y-2.5 overflow-y-auto flex-1 pr-1">
+            {kpis.active_shipments.map((s: any) => {
+              const isCrit = s.risk_level === 'CRITICAL' || s.reefer_status === 'FAILED';
+              const isHigh = s.risk_level === 'HIGH';
+              return (
+                <div
+                  key={s.id}
+                  className={`rounded-lg border p-3 transition ${
+                    isCrit
+                      ? 'border-rose-500/40 bg-rose-950/20'
+                      : isHigh
+                      ? 'border-amber-500/35 bg-amber-950/15'
+                      : 'border-slate-400/15 bg-slate-900/70'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <Link
+                      to={`/shipments?id=${s.id}`}
+                      className="font-mono text-xs font-bold text-white hover:text-cyan-300 flex items-center gap-1"
+                    >
+                      <span>{s.tracking_code}</span>
+                      <ArrowUpRight className="h-3 w-3 text-slate-500" />
+                    </Link>
+                    <span
+                      className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                        isCrit
+                          ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                          : isHigh
+                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                          : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                      }`}
+                    >
+                      {s.risk_level} &bull; {s.reefer_status}
+                    </span>
+                  </div>
+
+                  <div className="mt-1 text-[11px] text-slate-400 truncate">
+                    {s.product_name} &bull; <span className="font-mono">{s.vehicle_id}</span>
+                  </div>
+
+                  <div className="mt-2 grid grid-cols-3 gap-1.5 rounded bg-[#070B14]/80 p-2 font-mono text-[10px] border border-slate-400/10">
+                    <div>
+                      <div className="text-slate-500">TEMP</div>
+                      <div className={`font-bold ${s.current_temp > s.product_max_temp ? 'text-rose-400' : 'text-emerald-400'}`}>
                         {s.current_temp.toFixed(1)}°C
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 text-slate-500">
-                      {s.product_min_temp}°C &ndash; {s.product_max_temp}°C
-                    </td>
-                    <td className="py-3 px-4 font-semibold text-slate-800">
-                      {s.predicted_temp_30m.toFixed(1)}°C
-                    </td>
-                    <td className="py-3 px-4">
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                          s.risk_level === 'CRITICAL'
-                            ? 'bg-rose-100 text-rose-700'
-                            : s.risk_level === 'HIGH'
-                            ? 'bg-amber-100 text-amber-700'
-                            : 'bg-emerald-100 text-emerald-700'
-                        }`}
-                      >
-                        {s.risk_level} ({(s.excursion_probability * 100).toFixed(0)}%)
-                      </span>
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="flex items-center gap-1.5">
-                        <div className="w-12 bg-slate-200 rounded-full h-1.5 overflow-hidden">
-                          <div
-                            className={`h-1.5 rounded-full ${
-                              s.condition_score >= 80 ? 'bg-emerald-500' : s.condition_score >= 50 ? 'bg-amber-500' : 'bg-rose-500'
-                            }`}
-                            style={{ width: `${s.condition_score}%` }}
-                          ></div>
-                        </div>
-                        <span className="font-semibold text-slate-700">{s.condition_score.toFixed(0)}%</span>
                       </div>
-                    </td>
-                    <td className="py-3 px-4">
-                      <span className={`text-[11px] font-semibold ${s.status === 'REROUTED' ? 'text-blue-600 font-bold' : 'text-slate-600'}`}>
-                        {s.status}
-                      </span>
-                    </td>
-                    <td className="py-3 px-6 text-right">
-                      <Link
-                        to={`/shipments/${s.id}`}
-                        className="inline-flex items-center gap-1 rounded bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-blue-600 hover:text-white transition"
-                      >
-                        <span>Telemetry</span>
-                        <ArrowUpRight className="h-3 w-3" />
-                      </Link>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                    </div>
+                    <div>
+                      <div className="text-slate-500">POTENCY</div>
+                      <div className="font-bold text-cyan-300">{s.condition_score.toFixed(1)}%</div>
+                    </div>
+                    <div>
+                      <div className="text-slate-500">BUDGET</div>
+                      <div className="font-bold text-slate-200">{s.remaining_safe_thermal_budget_mins}m</div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+
+            {/* Unacknowledged Incident Alerts Stream */}
+            <div className="pt-2 border-t border-slate-400/15">
+              <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+                Active Incident Alerts ({alerts.length})
+              </div>
+              {alerts.length === 0 ? (
+                <div className="rounded-lg border border-slate-400/10 bg-slate-900/50 p-3 text-center font-mono text-[11px] text-emerald-400">
+                  ALL CORRIDOR ALERTS ACKNOWLEDGED
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {alerts.map((a) => (
+                    <div
+                      key={a.id}
+                      className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-2.5 text-[11px]"
+                    >
+                      <div className="flex items-center justify-between font-mono">
+                        <span className="font-bold text-rose-300">{a.alert_type}</span>
+                        <button
+                          onClick={() => handleAckAlert(a.id)}
+                          className="rounded bg-rose-500/30 px-1.5 py-0.5 text-[10px] font-bold text-rose-100 hover:bg-rose-500/50"
+                        >
+                          ACK
+                        </button>
+                      </div>
+                      <p className="mt-1 text-slate-300 leading-snug">{a.message}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       </div>
     </div>

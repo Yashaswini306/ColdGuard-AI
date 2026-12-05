@@ -33,44 +33,63 @@ def seed_database():
             db.commit()
             print("Users seeded successfully.")
 
-        # 2. Seed Products
-        if db.query(Product).count() == 0:
-            print("Seeding standard cold chain perishable products...")
-            products = [
-                Product(
-                    name="Fresh Strawberries",
-                    min_temp=0.0,
-                    max_temp=4.0,
-                    optimal_temp=1.0,
-                    min_humidity=90.0,
-                    max_humidity=95.0,
-                    shelf_life_hours=168.0,  # 7 days
-                    q10_factor=2.2
-                ),
-                Product(
-                    name="Alphonso Mangoes",
-                    min_temp=10.0,
-                    max_temp=13.0,
-                    optimal_temp=12.0,
-                    min_humidity=85.0,
-                    max_humidity=90.0,
-                    shelf_life_hours=336.0,  # 14 days
-                    q10_factor=2.0
-                ),
-                Product(
-                    name="Pasteurized Fresh Dairy",
-                    min_temp=1.0,
-                    max_temp=4.0,
-                    optimal_temp=2.0,
-                    min_humidity=60.0,
-                    max_humidity=75.0,
-                    shelf_life_hours=240.0,  # 10 days
-                    q10_factor=2.5
-                )
-            ]
-            db.add_all(products)
-            db.commit()
-            print("Products seeded successfully.")
+        # 2. Seed Products (Ensure canonical profiles exist)
+        canonical_products = [
+            {
+                "name": "Fresh Strawberries",
+                "min_temp": 0.0,
+                "max_temp": 4.0,
+                "optimal_temp": 1.0,
+                "min_humidity": 90.0,
+                "max_humidity": 95.0,
+                "shelf_life_hours": 168.0,
+                "q10_factor": 2.2,
+            },
+            {
+                "name": "Alphonso Mangoes",
+                "min_temp": 10.0,
+                "max_temp": 13.0,
+                "optimal_temp": 12.0,
+                "min_humidity": 85.0,
+                "max_humidity": 90.0,
+                "shelf_life_hours": 336.0,
+                "q10_factor": 2.0,
+            },
+            {
+                "name": "Pasteurized Fresh Dairy",
+                "min_temp": 1.0,
+                "max_temp": 4.0,
+                "optimal_temp": 2.0,
+                "min_humidity": 60.0,
+                "max_humidity": 75.0,
+                "shelf_life_hours": 240.0,
+                "q10_factor": 2.5,
+            },
+            {
+                "name": "Vaccines / Insulin (2°C–8°C)",
+                "min_temp": 2.0,
+                "max_temp": 8.0,
+                "optimal_temp": 4.0,
+                "min_humidity": 45.0,
+                "max_humidity": 65.0,
+                "shelf_life_hours": 480.0,
+                "q10_factor": 2.6,
+            },
+            {
+                "name": "mRNA / Ultra-Cold Biologics",
+                "min_temp": -25.0,
+                "max_temp": -15.0,
+                "optimal_temp": -20.0,
+                "min_humidity": 35.0,
+                "max_humidity": 55.0,
+                "shelf_life_hours": 720.0,
+                "q10_factor": 3.1,
+            },
+        ]
+        for p_data in canonical_products:
+            if not db.query(Product).filter(Product.name == p_data["name"]).first():
+                db.add(Product(**p_data))
+        db.commit()
 
         # 3. Seed Cold Storage Facilities (Bengaluru -> Mysuru Corridor)
         if db.query(ColdStorageFacility).count() == 0:
@@ -321,6 +340,54 @@ def seed_database():
 
             db.commit()
             print("Shipments, telemetry, predictions, and rescue plans seeded successfully.")
+
+        # Ensure CG-BLR-MYS-004 (Vaccines / Insulin) exists for Pharma & Multi-Zone Digital Twin
+        if not db.query(Shipment).filter(Shipment.tracking_code == "CG-BLR-MYS-004").first():
+            vaccines = db.query(Product).filter(Product.name == "Vaccines / Insulin (2°C–8°C)").first()
+            if vaccines:
+                now = datetime.datetime.utcnow()
+                shipment4 = Shipment(
+                    tracking_code="CG-BLR-MYS-004",
+                    product_id=vaccines.id,
+                    origin_name="Bengaluru Biotech Cold Vault",
+                    origin_lat=12.9716,
+                    origin_lng=77.5946,
+                    dest_name="Mysuru District Medical Depot",
+                    dest_lat=12.2958,
+                    dest_lng=76.6394,
+                    current_lat=12.7110,
+                    current_lng=77.2680,
+                    departure_time=now - datetime.timedelta(hours=1, minutes=10),
+                    eta=now + datetime.timedelta(hours=1, minutes=30),
+                    status="IN_TRANSIT",
+                    initial_quality_score=99.6,
+                    vehicle_id="KA-01-PH-7720",
+                    reefer_status="NORMAL",
+                )
+                db.add(shipment4)
+                db.commit()
+                db.add(SensorReading(
+                    shipment_id=shipment4.id,
+                    sensor_id="SEN-PH-7720",
+                    timestamp=now,
+                    temperature=4.1,
+                    humidity=54.0,
+                    lat=12.7110,
+                    lng=77.2680,
+                    is_simulated=True,
+                ))
+                db.add(Prediction(
+                    shipment_id=shipment4.id,
+                    timestamp=now,
+                    excursion_probability=0.06,
+                    predicted_temp_30m=4.2,
+                    minutes_to_threshold=None,
+                    risk_level="LOW",
+                    confidence_level=0.96,
+                    uncertainty_reason="Nominal thermal reading; high confidence prediction",
+                    shap_factors_json=json.dumps({"current_temp": -0.52, "compressor_load_pct": -0.35, "temp_rate_of_change": -0.18}),
+                ))
+                db.commit()
 
         print("Database seeding completed cleanly!")
     except Exception as e:

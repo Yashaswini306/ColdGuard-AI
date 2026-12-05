@@ -1,28 +1,31 @@
-﻿import React from 'react';
+import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import * as NavbarMod from './components/Navbar';
-import * as SidebarMod from './components/Sidebar';
-import * as LoginMod from './pages/Login';
-import * as DashboardMod from './pages/Dashboard';
-import * as ShipmentsMod from './pages/Shipments';
-
-const Navbar = (NavbarMod as any).Navbar || (NavbarMod as any).default;
-const Sidebar = (SidebarMod as any).Sidebar || (SidebarMod as any).default;
-const Login = (LoginMod as any).Login || (LoginMod as any).default;
-const Dashboard = (DashboardMod as any).Dashboard || (DashboardMod as any).default;
-const Shipments = (ShipmentsMod as any).Shipments || (ShipmentsMod as any).default;
+import { Navbar } from './components/Navbar';
+import { Sidebar } from './components/Sidebar';
+import { Login } from './pages/Login';
+import { Dashboard } from './pages/Dashboard';
+import { Shipments } from './pages/Shipments';
+import { RescueCenter } from './pages/RescueCenter';
+import { DatasetAnalyzer } from './pages/DatasetAnalyzer';
+import { EsgLedger } from './pages/EsgLedger';
 
 const ProtectedLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, isLoading } = useAuth();
-  if (isLoading) return <div className="p-8 text-slate-600">Loading ColdGuard AI...</div>;
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-[#070B14] flex items-center justify-center font-mono text-xs text-cyan-300">
+        INITIALIZING COLDGUARD AI CONTROL ROOM...
+      </div>
+    );
+  }
   if (!user) return <Navigate to="/login" replace />;
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <div className="min-h-screen bg-[#070B14] text-slate-100 flex flex-col">
       <Navbar />
-      <div className="flex flex-1">
+      <div className="flex flex-1 min-h-0">
         <Sidebar />
-        <main className="flex-1 p-6 overflow-y-auto">{children}</main>
+        <main className="flex-1 p-5 overflow-y-auto">{children}</main>
       </div>
     </div>
   );
@@ -36,11 +39,13 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/" element={<ProtectedLayout><Dashboard /></ProtectedLayout>} />
           <Route path="/shipments" element={<ProtectedLayout><Shipments /></ProtectedLayout>} />
+          <Route path="/shipments/:id" element={<ProtectedLayout><Shipments /></ProtectedLayout>} />
+          <Route path="/rescue" element={<ProtectedLayout><RescueCenter /></ProtectedLayout>} />
+          <Route path="/analytics" element={<ProtectedLayout><DatasetAnalyzer /></ProtectedLayout>} />
+          <Route path="/esg" element={<ProtectedLayout><EsgLedger /></ProtectedLayout>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>
   );
 }
-
-

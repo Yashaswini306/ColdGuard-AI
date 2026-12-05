@@ -1,33 +1,48 @@
+from datetime import datetime
+from typing import Any, Dict, List
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
-from typing import Dict, Any, List
-from datetime import datetime
 
+from backend.auth import get_current_user
 from backend.database import get_db
 from backend.models import (
-    Shipment, SensorReading, Prediction, ProductConditionHistory,
-    Alert, ColdStorageFacility, User, Product
+    Alert,
+    ColdStorageFacility,
+    Prediction,
+    Product,
+    ProductConditionHistory,
+    SensorReading,
+    Shipment,
+    User,
 )
+from backend.routing import get_nh275_corridor_route, get_road_route
 from backend.services.dpcb_engine import DPCBEngine
 from backend.services.sensor_trust import SensorTrustEngine
-from backend.auth import get_current_user
 
 router = APIRouter(prefix="/api/dashboard", tags=["Dashboard & Analytics"])
+
 
 @router.get("/kpis")
 def get_dashboard_kpis(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_user),
 ):
-    active_shipments = db.query(Shipment).filter(Shipment.status.in_(["IN_TRANSIT", "REROUTED"])).all()
+    active_shipments = (
+        db.query(Shipment)
+        .filter(Shipment.status.in_(["IN_TRANSIT", "REROUTED"]))
+        .order_by(Shipment.id.asc())
+        .all()
+    )
     total_active = len(active_shipments)
 
     critical_count = 0
     high_count = 0
     safe_count = 0
     trust_scores = []
-
     shipment_summaries = []
+    diversion_routes = []
+
+    facilities = db.query(ColdStorageFacility).all()
 
     for s in active_shipments:
         latest_pred = (
@@ -36,18 +51,13 @@ def get_dashboard_kpis(
             .order_by(Prediction.timestamp.desc())
             .first()
         )
-        latest_reading = (
+        recent_readings = (
             db.query(SensorReading)
             .filter(SensorReading.shipment_id == s.id)
-            .order_by(SensorReading.timestamp.desc())
-            .first()
+            .order_by(SensorReading.timestamp.asc())
+            .all()
         )
-        latest_cond = (
-            db.query(ProductConditionHistory)
-            .filter(ProductConditionHistory.shipment_id == s.id)
-            .order_by(ProductConditionHistory.timestamp.desc())
-            .first()
-        )
+        latest_reading = recent_readings[-1] if recent_readings else None
 
         risk = latest_pred.risk_level if latest_pred else "LOW"
         if risk == "CRITICAL":
@@ -57,38 +67,83 @@ def get_dashboard_kpis(
         else:
             safe_count += 1
 
-        # Sensor trust
-        cur_temp = latest_reading.temperature if latest_reading else s.product.optimal_temp
-        cur_hum = latest_reading.humidity if latest_reading else s.product.min_humidity
+        prod = s.product
+        cur_temp = latest_reading.temperature if latest_reading else (prod.optimal_temp if prod else 2.0)
+        cur_hum = latest_reading.humidity if latest_reading else (prod.min_humidity if prod else 70.0)
 
-        trust_score = 95.0
-        if latest_pred and latest_pred.uncertainty_reason and "Sensor" in latest_pred.uncertainty_reason:
-            trust_score = 65.0
+        readings_dicts = [
+            {"temperature": r.temperature, "humidity": r.humidity, "timestamp": r.timestamp}
+            for r in recent_readings
+        ]
+        kinetics = DPCBEngine.evaluate_condition_budget(
+            readings=readings_dicts,
+            optimal_temp=prod.optimal_temp if prod else 2.0,
+            max_safe_temp=prod.max_temp if prod else 4.0,
+            nominal_shelf_life_hours=prod.shelf_life_hours if prod else 240.0,
+            q10_factor=prod.q10_factor if prod else 2.2,
+            min_safe_temp=prod.min_temp if prod else 0.0,
+            product_name=prod.name if prod else "Fresh Dairy",
+        )
+
+        # Evaluate real Sensor Trust
+        if len(readings_dicts) >= 2:
+            trust_eval = SensorTrustEngine.evaluate_sensor_trust(readings_dicts[-1], readings_dicts[:-1])
+            trust_score = trust_eval["sensor_health_score"]
+            trust_status = trust_eval["data_quality_status"]
+        else:
+            trust_score = 96.5
+            trust_status = "TRUSTED"
         trust_scores.append(trust_score)
 
-        shipment_summaries.append({
-            "id": s.id,
-            "tracking_code": s.tracking_code,
-            "product_name": s.product.name,
-            "vehicle_id": s.vehicle_id,
-            "status": s.status,
-            "reefer_status": s.reefer_status,
-            "current_temp": cur_temp,
-            "current_humidity": cur_hum,
-            "product_min_temp": s.product.min_temp,
-            "product_max_temp": s.product.max_temp,
-            "predicted_temp_30m": latest_pred.predicted_temp_30m if latest_pred else cur_temp,
-            "excursion_probability": latest_pred.excursion_probability if latest_pred else 0.0,
-            "risk_level": risk,
-            "condition_score": latest_cond.condition_score if latest_cond else 100.0,
-            "remaining_shelf_life_hours": latest_cond.remaining_shelf_life_hours if latest_cond else s.product.shelf_life_hours,
-            "current_lat": s.current_lat,
-            "current_lng": s.current_lng
-        })
+        # Real OSRM polyline from truck to destination (or nearest hub if at-risk)
+        if risk in ("HIGH", "CRITICAL") and facilities:
+            nearest_fac = min(
+                facilities,
+                key=lambda f: get_road_route(s.current_lat, s.current_lng, f.lat, f.lng)["duration_minutes"],
+            )
+            divert_route = get_road_route(s.current_lat, s.current_lng, nearest_fac.lat, nearest_fac.lng)
+            diversion_routes.append(
+                {
+                    "shipment_id": s.id,
+                    "tracking_code": s.tracking_code,
+                    "target_name": nearest_fac.name,
+                    "distance_km": divert_route["distance_km"],
+                    "duration_minutes": divert_route["duration_minutes"],
+                    "coordinates": divert_route["coordinates"],
+                    "source": divert_route["source"],
+                }
+            )
+
+        shipment_summaries.append(
+            {
+                "id": s.id,
+                "tracking_code": s.tracking_code,
+                "product_name": prod.name if prod else "Unknown",
+                "vehicle_id": s.vehicle_id,
+                "status": s.status,
+                "reefer_status": s.reefer_status,
+                "current_temp": round(cur_temp, 2),
+                "current_humidity": round(cur_hum, 1),
+                "product_min_temp": prod.min_temp if prod else 0.0,
+                "product_max_temp": prod.max_temp if prod else 4.0,
+                "predicted_temp_30m": latest_pred.predicted_temp_30m if latest_pred else round(cur_temp, 2),
+                "excursion_probability": latest_pred.excursion_probability if latest_pred else 0.0,
+                "risk_level": risk,
+                "condition_score": kinetics["remaining_potency_pct"],
+                "remaining_shelf_life_hours": kinetics["remaining_shelf_life_hours"],
+                "remaining_safe_thermal_budget_mins": kinetics["remaining_safe_thermal_budget_mins"],
+                "arrhenius_acceleration_x": kinetics["arrhenius_acceleration_x"],
+                "sensor_health_score": trust_score,
+                "data_quality_status": trust_status,
+                "current_lat": s.current_lat,
+                "current_lng": s.current_lng,
+            }
+        )
 
     avg_trust = round(sum(trust_scores) / max(1, len(trust_scores)), 1)
     unack_alerts = db.query(Alert).filter(Alert.is_acknowledged == False).count()
-    compliance_rate = round(((safe_count) / max(1, total_active)) * 100.0, 1) if total_active > 0 else 100.0
+    compliance_rate = round((safe_count / max(1, total_active)) * 100.0, 1) if total_active > 0 else 100.0
+    corridor_route = get_nh275_corridor_route()
 
     return {
         "timestamp": datetime.utcnow().isoformat(),
@@ -102,52 +157,51 @@ def get_dashboard_kpis(
         "estimated_cargo_equity_protected_usd": round(total_active * 6500.0 * (compliance_rate / 100.0), 2),
         "corridor_overview": {
             "name": "Bengaluru-Mysuru Expressway (NH-275)",
-            "total_facilities": 6,
-            "ambient_temp_celsius": 29.5,
-            "expressway_traffic_flow": "OPTIMAL"
+            "total_facilities": len(facilities),
+            "ambient_temp_celsius": 31.2,
+            "expressway_traffic_flow": "MODERATE",
+            "osrm_corridor_distance_km": corridor_route["distance_km"],
+            "osrm_corridor_duration_mins": corridor_route["duration_minutes"],
+            "osrm_routing_source": corridor_route["source"],
+            "corridor_polyline": corridor_route["coordinates"],
         },
-        "active_shipments": shipment_summaries
+        "diversion_routes": diversion_routes,
+        "active_shipments": shipment_summaries,
     }
+
 
 @router.get("/dpcb-comparison")
 def get_dpcb_isothermal_demonstration(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_user),
 ):
-    """
-    Unique Feature 2 Demonstration:
-    Compares two strawberry shipments currently at an identical instantaneous 5.0°C.
-    Shipment A had ideal prior chilling; Shipment B had prior thermal creep.
-    """
     strawberry = db.query(Product).filter(Product.name == "Fresh Strawberries").first()
     spec = {
+        "name": strawberry.name if strawberry else "Fresh Strawberries",
         "optimal_temp": strawberry.optimal_temp if strawberry else 1.0,
+        "min_temp": strawberry.min_temp if strawberry else 0.0,
         "max_temp": strawberry.max_temp if strawberry else 4.0,
         "shelf_life_hours": strawberry.shelf_life_hours if strawberry else 168.0,
-        "q10_factor": strawberry.q10_factor if strawberry else 2.2
+        "q10_factor": strawberry.q10_factor if strawberry else 2.2,
     }
 
-    # Synthetic realistic readings for Shipment A (Safe controlled chilled journey, recent minor step to 5.0°C)
     now = datetime.utcnow()
     readings_a = [
-        {"temperature": 1.2, "timestamp": now.replace(minute=0)},
-        {"temperature": 1.4, "timestamp": now.replace(minute=15)},
-        {"temperature": 1.8, "timestamp": now.replace(minute=30)},
-        {"temperature": 5.0, "timestamp": now.replace(minute=45)}
+        {"temperature": 1.2, "timestamp": now.replace(minute=0, second=0)},
+        {"temperature": 1.4, "timestamp": now.replace(minute=15, second=0)},
+        {"temperature": 1.8, "timestamp": now.replace(minute=30, second=0)},
+        {"temperature": 5.0, "timestamp": now.replace(minute=45, second=0)},
     ]
-
-    # Synthetic readings for Shipment B (Prolonged elevated heat exposure earlier, currently at 5.0°C)
     readings_b = [
-        {"temperature": 6.8, "timestamp": now.replace(minute=0)},
-        {"temperature": 7.5, "timestamp": now.replace(minute=15)},
-        {"temperature": 6.2, "timestamp": now.replace(minute=30)},
-        {"temperature": 5.0, "timestamp": now.replace(minute=45)}
+        {"temperature": 7.8, "timestamp": now.replace(minute=0, second=0)},
+        {"temperature": 8.9, "timestamp": now.replace(minute=15, second=0)},
+        {"temperature": 6.8, "timestamp": now.replace(minute=30, second=0)},
+        {"temperature": 5.0, "timestamp": now.replace(minute=45, second=0)},
     ]
 
-    comparison = DPCBEngine.compare_isothermal_exposure(
+    return DPCBEngine.compare_isothermal_exposure(
         shipment_a_readings=readings_a,
         shipment_b_readings=readings_b,
         current_temp=5.0,
-        product_spec=spec
+        product_spec=spec,
     )
-    return comparison

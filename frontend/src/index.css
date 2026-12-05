@@ -4,15 +4,40 @@
 
 @layer base {
   body {
-    @apply bg-[#F8FAFC] text-[#0F172A] font-sans antialiased;
+    background-color: #070B14;
+    color: #E2E8F0;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    @apply antialiased selection:bg-cyan-500/30 selection:text-cyan-200;
+  }
+
+  .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
   }
 }
 
-/* Custom leaflet popup styling */
+.control-panel {
+  background: rgba(15, 23, 42, 0.85);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+/* Dark Leaflet overrides */
+.leaflet-container {
+  background: #070B14 !important;
+}
+
 .leaflet-popup-content-wrapper {
+  background: #0F172A !important;
+  color: #E2E8F0 !important;
+  border: 1px solid rgba(148, 163, 184, 0.25) !important;
   border-radius: 0.75rem !important;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05) !important;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.6) !important;
   padding: 0.25rem !important;
+}
+
+.leaflet-popup-tip {
+  background: #0F172A !important;
 }
 
 .leaflet-popup-content {
@@ -20,21 +45,50 @@
   line-height: 1.4 !important;
 }
 
-/* Custom subtle scrollbar */
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.7);
+  }
+  70% {
+    transform: scale(1.05);
+    box-shadow: 0 0 0 10px rgba(244, 63, 94, 0);
+  }
+  100% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(244, 63, 94, 0);
+  }
+}
+
+.marker-pulse-critical {
+  animation: pulse-ring 1.6s infinite;
+}
+
+/* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: #070B14;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: rgba(148, 163, 184, 0.25);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: rgba(148, 163, 184, 0.45);
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
 }

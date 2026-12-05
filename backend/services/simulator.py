@@ -206,14 +206,17 @@ class CorridorSimulator:
         )
         db.add(prediction_rec)
 
-        # 3. Dynamic Product Condition Budget (DPCB) Evaluation
+        # 3. Dynamic Product Condition Budget (DPCB) Arrhenius Evaluation
         all_readings = recent_dicts + [current_dict]
         dpcb_eval = DPCBEngine.evaluate_condition_budget(
             all_readings,
             optimal_temp=prod.optimal_temp,
             max_safe_temp=prod.max_temp,
             nominal_shelf_life_hours=prod.shelf_life_hours,
-            q10_factor=prod.q10_factor
+            q10_factor=prod.q10_factor,
+            min_safe_temp=prod.min_temp,
+            product_name=prod.name,
+            projected_slope_c_per_min=temp_roc,
         )
 
         cond_history = ProductConditionHistory(
@@ -254,14 +257,20 @@ class CorridorSimulator:
                 db.add(alert_obj)
                 alert_created = msg
 
-            # Generate / update rescue recommendation
+            # Generate / update dual-mode rescue recommendation with OSRM + Arrhenius
             facilities = db.query(ColdStorageFacility).all()
+            all_shipments = db.query(Shipment).all()
             rescue_plan = RescueEngine.evaluate_rescue_options(
                 shipment=shipment,
                 facilities=facilities,
                 excursion_probability=ml_res["excursion_probability"],
                 predicted_temp_30m=ml_res["predicted_temp_30m"],
-                minutes_to_threshold=ml_res["minutes_to_threshold"]
+                minutes_to_threshold=ml_res["minutes_to_threshold"],
+                remaining_thermal_budget_mins=dpcb_eval["remaining_safe_thermal_budget_mins"],
+                remaining_potency_pct=dpcb_eval["remaining_potency_pct"],
+                current_temp=new_temp,
+                shap_factors=ml_res["shap_factors"],
+                peer_shipments=all_shipments,
             )
 
             # Check if proposed intervention exists
