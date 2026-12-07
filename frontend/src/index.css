@@ -114,3 +114,19 @@
 .pro-radar-ring {
   animation: softRadar 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
+
+
+@keyframes zeptoDashFlow {
+  to { stroke-dashoffset: -36; }
+}
+@keyframes cartoonTruckBounce {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  25% { transform: translateY(-2.5px) rotate(-1.5deg); }
+  75% { transform: translateY(-1.5px) rotate(1.5deg); }
+}
+.zepto-marching-dots {
+  animation: zeptoDashFlow 0.85s linear infinite !important;
+}
+.cartoon-truck-body {
+  animation: cartoonTruckBounce 0.9s ease-in-out infinite;
+}

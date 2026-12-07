@@ -130,23 +130,40 @@ const createProTruckIcon = (color: string, shortId: string, statusLabel: string)
   L.divIcon({
     className: 'custom-div-icon pro-truck-marker',
     html: `
-      <div style="position:relative;display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-50%);">
-        <div style="position:relative;width:36px;height:36px;display:flex;align-items:center;justify-content:center;">
-          <span class="pro-radar-ring" style="position:absolute;inset:0;border-radius:9999px;border:2px solid ${color};background:${color}22;"></span>
-          <div style="position:relative;width:32px;height:32px;border-radius:9999px;background:linear-gradient(145deg,#0f172a,#1e293b);border:2px solid ${color};display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,0.6),0 0 12px ${color}55;">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f8fafc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/>
-              <path d="M15 18H9"/>
-              <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/>
-              <circle cx="17" cy="18" r="2"/>
-              <circle cx="7" cy="18" r="2"/>
+      <div style="position:relative;display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-55%);">
+        <div style="position:relative;width:48px;height:48px;display:flex;align-items:center;justify-content:center;">
+          <span class="pro-radar-ring" style="position:absolute;inset:2px;border-radius:9999px;background:${color}33;border:2px solid ${color};"></span>
+          <div class="cartoon-truck-body" style="position:relative;filter:drop-shadow(0 5px 8px rgba(0,0,0,0.55));">
+            <svg width="44" height="36" viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <!-- Ground Shadow -->
+              <ellipse cx="32" cy="44" rx="24" ry="3.5" fill="rgba(15,23,42,0.45)"/>
+              <!-- Cold Cargo Box -->
+              <rect x="4" y="10" width="34" height="24" rx="5" fill="#F8FAFC" stroke="#0F172A" stroke-width="3"/>
+              <!-- Cooling Stripe on Cargo Box -->
+              <rect x="6" y="18" width="30" height="6" fill="${color}"/>
+              <!-- Snowflake / Cold Emblem -->
+              <circle cx="21" cy="21" r="4" fill="#FFFFFF"/>
+              <!-- Truck Cab -->
+              <path d="M38 16H49C52.5 16 55 18.5 56 22L58 28C58.6 29.5 58 34 55 34H38V16Z" fill="${color}" stroke="#0F172A" stroke-width="3" stroke-linejoin="round"/>
+              <!-- Windshield Window -->
+              <path d="M42 19H48.5C50.2 19 51.5 20.2 52 22L53 25H42V19Z" fill="#BAE6FD" stroke="#0F172A" stroke-width="2" stroke-linejoin="round"/>
+              <!-- Headlight -->
+              <rect x="55" y="27" width="4" height="4" rx="1.5" fill="#FACC15" stroke="#0F172A" stroke-width="1.5"/>
+              <!-- Bumper -->
+              <rect x="3" y="32" width="56" height="4" rx="2" fill="#334155" stroke="#0F172A" stroke-width="2"/>
+              <!-- Rear Cartoon Wheel -->
+              <circle cx="17" cy="36" r="6.5" fill="#1E293B" stroke="#0F172A" stroke-width="3"/>
+              <circle cx="17" cy="36" r="2.5" fill="#E2E8F0"/>
+              <!-- Front Cartoon Wheel -->
+              <circle cx="47" cy="36" r="6.5" fill="#1E293B" stroke="#0F172A" stroke-width="3"/>
+              <circle cx="47" cy="36" r="2.5" fill="#E2E8F0"/>
             </svg>
           </div>
         </div>
-        <div style="margin-top:3px;display:flex;align-items:center;gap:4px;background:rgba(15,23,42,0.92);backdrop-filter:blur(6px);border:1px solid ${color}88;padding:1px 6px;border-radius:9999px;box-shadow:0 4px 10px rgba(0,0,0,0.5);white-space:nowrap;">
+        <div style="margin-top:-2px;display:flex;align-items:center;gap:4px;background:rgba(15,23,42,0.95);border:1.5px solid ${color};padding:1px 7px;border-radius:9999px;box-shadow:0 3px 8px rgba(0,0,0,0.55);white-space:nowrap;">
           <span style="width:6px;height:6px;border-radius:9999px;background:${color};display:inline-block;"></span>
-          <span style="color:#f8fafc;font-size:9px;font-weight:700;letter-spacing:0.3px;">${shortId}</span>
-          <span style="color:${color};font-size:8.5px;font-weight:800;">${statusLabel}</span>
+          <span style="color:#ffffff;font-size:9.5px;font-weight:800;">#${shortId}</span>
+          <span style="color:${color};font-size:8.5px;font-weight:900;">${statusLabel}</span>
         </div>
       </div>
     `,
@@ -203,7 +220,18 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({
         {/* Primary OSRM NH-275 Expressway Polyline */}
         <>
           <>
-          <Polyline positions={mainPolyline} color="#38bdf8" weight={4} opacity={0.95} dashArray="6, 12" className="pro-dotted-route" />
+          <>
+          <Polyline positions={mainPolyline} color="#0f172a" weight={8} opacity={0.85} />
+          <Polyline positions={mainPolyline} color="#0284c7" weight={5} opacity={0.9} />
+          <Polyline
+            positions={mainPolyline}
+            color="#ffffff"
+            weight={3}
+            opacity={0.95}
+            dashArray="6, 12"
+            className="zepto-marching-dots"
+          />
+        </>
           <Polyline positions={mainPolyline} color="#38bdf8" weight={3.5} opacity={0.95} dashArray="8, 10" className="zepto-dotted-route" />
         </>
           <Polyline
