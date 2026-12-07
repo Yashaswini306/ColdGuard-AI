@@ -92,3 +92,17 @@
     display: none !important;
   }
 }
+
+
+/* Zepto / Swiggy Live Delivery Route & Gliding Truck Animation */
+@keyframes dashMarch {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+.live-delivery-dotted-route {
+  animation: dashMarch 1s linear infinite;
+}
+.leaflet-marker-icon.smooth-truck-marker {
+  transition: transform 1.1s linear !important;
+}

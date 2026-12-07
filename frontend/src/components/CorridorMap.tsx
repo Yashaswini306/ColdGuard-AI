@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Polyline } from 'react-leaflet';
 import L from 'leaflet';
 import { ColdStorageFacility } from '../types';
@@ -13,16 +13,26 @@ L.Icon.Default.mergeOptions({
 });
 
 const createTruckPin = (color: string, label: string, isCritical: boolean) => {
+  const ringColor = isCritical ? 'rgba(244,63,94,0.45)' : 'rgba(16,185,129,0.4)';
   return L.divIcon({
-    className: 'custom-div-icon',
+    className: 'custom-div-icon smooth-truck-marker',
     html: `
-      <div class="${isCritical ? 'marker-pulse-critical' : ''}" style="background-color: ${color}; width: 30px; height: 30px; border-radius: 50%; border: 2px solid #0F172A; box-shadow: 0 0 12px ${color}88; display: flex; align-items: center; justify-content: center; color: white; font-family: monospace; font-weight: 800; font-size: 10px;">
-        ${label}
+      <div style="position:relative;width:38px;height:38px;display:flex;align-items:center;justify-content:center;">
+        <span style="position:absolute;inset:0;border-radius:9999px;background:${ringColor};animation:ping 1.8s cubic-bezier(0,0,0.2,1) infinite;"></span>
+        <div style="position:relative;background:#0f172a;border:2.5px solid ${color};color:#fff;width:32px;height:32px;border-radius:9999px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,0.6);">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/>
+            <path d="M15 18H9"/>
+            <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/>
+            <circle cx="17" cy="18" r="2"/>
+            <circle cx="7" cy="18" r="2"/>
+          </svg>
+        </div>
+        <span style="position:absolute;bottom:-13px;background:#0f172a;border:1px solid ${color};color:#f8fafc;font-size:9px;font-weight:700;padding:0px 4px;border-radius:4px;white-space:nowrap;">${label}</span>
       </div>
     `,
-    iconSize: [30, 30],
-    iconAnchor: [15, 15],
-    popupAnchor: [0, -15],
+    iconSize: [38, 38],
+    iconAnchor: [19, 19],
   });
 };
 
@@ -94,6 +104,14 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({
   const center: [number, number] = [12.635, 77.117];
   const mainPolyline = corridorPolyline && corridorPolyline.length > 1 ? corridorPolyline : FALLBACK_NH275;
 
+  const [glideStep, setGlideStep] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setGlideStep((prev) => (prev + 1) % 100);
+    }, 1200);
+    return () => clearInterval(timer);
+  }, []);
+
   return (
     <div className="relative h-full w-full overflow-hidden rounded-xl border border-slate-400/15 bg-[#070B14]">
       <MapContainer center={center} zoom={9} scrollWheelZoom={true} style={{ height: '100%', width: '100%' }}>
@@ -104,7 +122,17 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({
         />
 
         {/* Primary OSRM NH-275 Expressway Polyline */}
-        <Polyline positions={mainPolyline} color="#38BDF8" weight={4} opacity={0.75} />
+        <>
+          <Polyline positions={mainPolyline} color="#1e293b" weight={6} opacity={0.85} />
+          <Polyline
+            positions={mainPolyline}
+            color="#38bdf8"
+            weight={3.5}
+            opacity={0.95}
+            dashArray="8, 10"
+            className="live-delivery-dotted-route"
+          />
+        </>
 
         {/* Active OSRM Diversion Routes for At-Risk Trucks */}
         {diversionRoutes.map((dr) => (
@@ -152,7 +180,19 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({
           return (
             <Marker
               key={`ship-${s.id}`}
-              position={[s.current_lat, s.current_lng]}
+              position={(() => {
+            if (!mainPolyline || mainPolyline.length < 2) return [s.current_lat, s.current_lng];
+            const baseIdx = mainPolyline.reduce((best, pt, idx) => {
+              const d = Math.hypot(pt[0] - s.current_lat, pt[1] - s.current_lng);
+              return d < best.d ? { idx, d } : best;
+            }, { idx: 0, d: 999 }).idx;
+            const offset = Math.floor((glideStep + (s.id || 1) * 3) / 4) % Math.max(1, mainPolyline.length - 1);
+            const targetIdx = Math.min(mainPolyline.length - 1, (baseIdx + offset) % mainPolyline.length);
+            const p1 = mainPolyline[targetIdx];
+            const p2 = mainPolyline[Math.min(mainPolyline.length - 1, targetIdx + 1)];
+            const frac = ((glideStep % 4) / 4);
+            return [p1[0] + (p2[0] - p1[0]) * frac, p1[1] + (p2[1] - p1[1]) * frac];
+          })()}
               icon={createTruckPin(pinColor, label, isCritical)}
             >
               <Popup>
