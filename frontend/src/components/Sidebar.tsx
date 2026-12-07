@@ -85,16 +85,7 @@ export const Sidebar: React.FC = () => {
           </nav>
         </div>
 
-        <div className="rounded-xl border border-slate-400/15 bg-[#0F172A]/80 p-3.5">
-          <div className="flex items-center gap-2 font-mono text-[11px] font-bold text-cyan-300">
-            <Activity className="h-3.5 w-3.5 text-cyan-400" />
-            <span>PREDICTION ENGINE</span>
-          </div>
-          <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
-            Arrhenius <span className="font-mono text-slate-300">k = A·exp(-Ea/RT)</span> coupled with OSRM road ETAs, XGBoost 30m forecasts, and SHAP TreeExplainer.
-          </p>
-        </div>
-      </div>
+        
 
       <div className="border-t border-slate-400/15 p-3.5">
         <div className="flex items-center justify-between font-mono text-[11px] text-slate-400">
@@ -108,6 +99,7 @@ export const Sidebar: React.FC = () => {
           NH-275 &bull; BLR &rarr; MYS CORRIDOR
         </div>
       </div>
-    </aside>
+    </div>
+</aside>
   );
 };

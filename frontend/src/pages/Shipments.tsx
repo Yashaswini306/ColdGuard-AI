@@ -130,7 +130,7 @@ export const Shipments: React.FC = () => {
             <span>Fleet & Thermal Digital Twin Workstation</span>
           </h1>
           <p className="text-xs text-slate-400">
-            Multi-zone compartment sensors, live shelf-life forecast curves, and live What-If scenario physics.
+            Live compartment temperatures, remaining shelf life, and delay impact simulator.
           </p>
         </div>
 
@@ -302,7 +302,7 @@ export const Shipments: React.FC = () => {
                     Cargo Shelf-Life & Potency Forecast Curve
                   </h3>
                   <p className="font-mono text-[10px] text-slate-400">
-                    k(T) = A &middot; exp(-Ea / (R &middot; T_K)) &bull; Ea = {(activeKinetics.activation_energy_j_mol / 1000).toFixed(0)} kJ/mol
+                    Live temperature effect on cargo shelf life
                   </p>
                 </div>
                 {simulatingWhatIf && (

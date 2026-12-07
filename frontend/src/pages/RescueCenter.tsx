@@ -105,7 +105,7 @@ export const RescueCenter: React.FC = () => {
             <span>Autonomous Rescue & Stranded Survival Center</span>
           </h1>
           <p className="text-xs text-slate-400">
-            Dual-Mode Crisis Architecture: OSRM Road Hub Diversion (Mode A) vs. Dead-Zone Stranded Survival Protocol (Mode B).
+            Smart Rescue Plan: Cold-Hub Diversion (Mode A) or Stranded Backup Cooling (Mode B).
           </p>
         </div>
 
@@ -194,7 +194,7 @@ export const RescueCenter: React.FC = () => {
                   <span className="rounded bg-cyan-500/20 border border-cyan-500/40 px-2 py-0.5 font-mono text-[10px] font-bold text-cyan-300">
                     MODE A
                   </span>
-                  <h2 className="text-sm font-bold text-white">Standard Cold-Hub Diversion (OSRM Road ETA vs. Thermal Budget)</h2>
+                  <h2 className="text-sm font-bold text-white">Mode A: Nearest Cold-Storage Hub Diversion</h2>
                 </div>
                 <p className="text-[11px] text-slate-400 mt-0.5">
                   Triggered when nearest verified cold hub road ETA &le; remaining Arrhenius thermal budget.
@@ -323,7 +323,7 @@ export const RescueCenter: React.FC = () => {
                     MODE B
                   </span>
                   <h2 className="text-sm font-bold text-white">
-                    Dead-Zone Stranded Survival Protocol
+                    Mode B: Stranded Vehicle Backup Plan
                   </h2>
                 </div>
                 <p className="font-mono text-[11px] text-rose-300/90 mt-0.5">
@@ -361,7 +361,7 @@ export const RescueCenter: React.FC = () => {
                       <span className="font-mono font-bold text-emerald-400">+35% BUFFER</span>
                     </div>
                     <div className="rounded bg-amber-500/10 border border-amber-500/30 p-2.5 font-mono text-[11px]">
-                      <div className="text-slate-400">ARRHENIUS SURVIVAL EXTENSION</div>
+                      <div className="text-slate-400">EXTRA COOLING TIME GAINED</div>
                       <div className="mt-1 text-base font-bold text-white">
                         {modeB.onboard_thermal_preservation.baseline_budget_mins}m &rarr;{' '}
                         <span className="text-emerald-400">
@@ -424,7 +424,7 @@ export const RescueCenter: React.FC = () => {
                     ) : (
                       <Hospital className="h-4 w-4 text-emerald-400" />
                     )}
-                    <span>3. DYNAMIC FEFO TRIAGE & QUARANTINE</span>
+                    <span>3. LOCAL DELIVERY & BATCH SAFETY</span>
                   </div>
 
                   <div

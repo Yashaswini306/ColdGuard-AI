@@ -201,7 +201,7 @@ export const Dashboard: React.FC = () => {
             <span className="font-mono text-xs text-slate-400">/ 100</span>
           </div>
           <div className="mt-1 font-mono text-[10px] text-indigo-300">
-            Real-time anomaly & drift gating active
+            Automatic sensor check active
           </div>
         </div>
 
@@ -218,7 +218,7 @@ export const Dashboard: React.FC = () => {
             </span>
           </div>
           <div className="mt-1 font-mono text-[10px] text-slate-400">
-            Reg R²={regR2} &bull; MAE={regMae}°C (XGBoost+SHAP)
+            Validated highway sensor model
           </div>
         </div>
       </div>

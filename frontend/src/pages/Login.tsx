@@ -69,7 +69,7 @@ export const Login: React.FC = () => {
               Smart Cold-Chain Monitoring & Real-Time Route Rescue.
             </h1>
             <p className="mt-4 text-sm leading-relaxed text-slate-400">
-              Deterministic Arrhenius potency tracking (<span className="font-mono text-slate-300">k = A·exp(-Ea/RT)</span>), live OSRM highway routing along NH-275, Isolation Forest sensor trust gating, and SHAP-explained rescue protocols.
+              Live temperature tracking, smart route alerts, and fast cold-storage rescue along NH-275.
             </p>
           </div>
         </div>
@@ -83,15 +83,15 @@ export const Login: React.FC = () => {
             <ul className="mt-3 space-y-2 text-xs text-slate-300">
               <li className="flex items-start gap-2">
                 <span className="text-cyan-400 font-mono">[01]</span>
-                <span><strong className="text-white">Dual-Mode Rescue:</strong> OSRM Cold-Hub Diversion vs. Dead-Zone Stranded Survival (PCM +35% & Peer Truck Relay).</span>
+                <span><strong className="text-white">Dual-Mode Rescue:</strong> Automatic cold-hub diversion or nearby truck transfer when cooling drops.</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-cyan-400 font-mono">[02]</span>
-                <span><strong className="text-white">Arrhenius Digital Twin:</strong> Live potency % & What-If scenario simulation across Biologics, Vaccines & Dairy.</span>
+                <span><strong className="text-white">Live Cargo Twin:</strong> Real-time shelf-life tracking and delay simulation for vaccines, dairy, and produce.</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-cyan-400 font-mono">[03]</span>
-                <span><strong className="text-white">ESG & SLA Adjudication:</strong> Verifiable SHA-256 audit hashes, CO2e prevented & fault liability ledger.</span>
+                <span><strong className="text-white">Compliance & Carbon Log:</strong> Tamper-proof delivery records, saved cargo value, and carbon reduction tracking.</span>
               </li>
             </ul>
           </div>
