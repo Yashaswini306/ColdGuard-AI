@@ -130,33 +130,67 @@ const createProTruckIcon = (color: string, shortId: string, statusLabel: string)
   L.divIcon({
     className: 'custom-div-icon pro-truck-marker',
     html: `
-      <div style="position:relative;display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-55%);">
-        <div style="position:relative;width:48px;height:48px;display:flex;align-items:center;justify-content:center;">
-          <span class="pro-radar-ring" style="position:absolute;inset:2px;border-radius:9999px;background:${color}33;border:2px solid ${color};"></span>
-          <div class="cartoon-truck-body" style="position:relative;filter:drop-shadow(0 5px 8px rgba(0,0,0,0.55));">
-            <svg width="44" height="36" viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <div style="position:relative;display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-58%);">
+        <div style="position:relative;width:58px;height:46px;display:flex;align-items:center;justify-content:center;">
+          <span class="pro-radar-ring" style="position:absolute;inset:4px;border-radius:9999px;background:${color}22;border:1.5px solid ${color};"></span>
+          <div class="cartoon-truck-body" style="position:relative;filter:drop-shadow(0 6px 8px rgba(15,23,42,0.55));">
+            <svg width="56" height="44" viewBox="0 0 96 74" fill="none" xmlns="http://www.w3.org/2000/svg">
               <!-- Ground Shadow -->
-              <ellipse cx="32" cy="44" rx="24" ry="3.5" fill="rgba(15,23,42,0.45)"/>
-              <!-- Cold Cargo Box -->
-              <rect x="4" y="10" width="34" height="24" rx="5" fill="#F8FAFC" stroke="#0F172A" stroke-width="3"/>
-              <!-- Cooling Stripe on Cargo Box -->
-              <rect x="6" y="18" width="30" height="6" fill="${color}"/>
-              <!-- Snowflake / Cold Emblem -->
-              <circle cx="21" cy="21" r="4" fill="#FFFFFF"/>
-              <!-- Truck Cab -->
-              <path d="M38 16H49C52.5 16 55 18.5 56 22L58 28C58.6 29.5 58 34 55 34H38V16Z" fill="${color}" stroke="#0F172A" stroke-width="3" stroke-linejoin="round"/>
-              <!-- Windshield Window -->
-              <path d="M42 19H48.5C50.2 19 51.5 20.2 52 22L53 25H42V19Z" fill="#BAE6FD" stroke="#0F172A" stroke-width="2" stroke-linejoin="round"/>
-              <!-- Headlight -->
-              <rect x="55" y="27" width="4" height="4" rx="1.5" fill="#FACC15" stroke="#0F172A" stroke-width="1.5"/>
-              <!-- Bumper -->
-              <rect x="3" y="32" width="56" height="4" rx="2" fill="#334155" stroke="#0F172A" stroke-width="2"/>
-              <!-- Rear Cartoon Wheel -->
-              <circle cx="17" cy="36" r="6.5" fill="#1E293B" stroke="#0F172A" stroke-width="3"/>
-              <circle cx="17" cy="36" r="2.5" fill="#E2E8F0"/>
-              <!-- Front Cartoon Wheel -->
-              <circle cx="47" cy="36" r="6.5" fill="#1E293B" stroke="#0F172A" stroke-width="3"/>
-              <circle cx="47" cy="36" r="2.5" fill="#E2E8F0"/>
+              <ellipse cx="48" cy="66" rx="38" ry="5" fill="rgba(15,23,42,0.4)"/>
+              <!-- Rear & Front Far Wheels -->
+              <ellipse cx="22" cy="56" rx="6" ry="7" fill="#0F172A"/>
+              <ellipse cx="70" cy="58" rx="6" ry="7" fill="#0F172A"/>
+              <!-- Orange Side Guard Rails (like reference truck) -->
+              <rect x="44" y="47" width="28" height="7" rx="1.5" fill="#EA580C" stroke="#1E293B" stroke-width="1.5"/>
+              <rect x="47" y="49" width="10" height="3" fill="#0F172A"/>
+              <rect x="60" y="49" width="9" height="3" fill="#0F172A"/>
+              <!-- Isometric White Refrigerated Cargo Box -->
+              <!-- Top Roof of Box -->
+              <polygon points="34,12 86,6 92,10 42,16" fill="#F1F5F9" stroke="#334155" stroke-width="1.8" stroke-linejoin="round"/>
+              <!-- Side Panel of Box -->
+              <polygon points="42,16 92,10 92,44 42,48" fill="#FFFFFF" stroke="#334155" stroke-width="2" stroke-linejoin="round"/>
+              <!-- Subtle Panel Rib Lines -->
+              <line x1="58" y1="14" x2="58" y2="46.5" stroke="#CBD5E1" stroke-width="1.3"/>
+              <line x1="75" y1="12" x2="75" y2="45" stroke="#CBD5E1" stroke-width="1.3"/>
+              <!-- Lower Aluminum Trim with Amber/Red Reflector Dots -->
+              <polygon points="42,45 92,41 92,44 42,48" fill="#94A3B8"/>
+              <circle cx="49" cy="46" r="1.2" fill="#F97316"/>
+              <circle cx="62" cy="45" r="1.2" fill="#F97316"/>
+              <circle cx="75" cy="44" r="1.2" fill="#F97316"/>
+              <circle cx="87" cy="43" r="1.2" fill="#EF4444"/>
+              <!-- Aerodynamic White Roof Fairing / Wind Deflector -->
+              <path d="M14 23C17 15 26 13 38 13L42 22L14 23Z" fill="#F8FAFC" stroke="#334155" stroke-width="1.8" stroke-linejoin="round"/>
+              <!-- Cab Body (Front & Side) -->
+              <path d="M8 25C8 22 11 21 15 21H31L42 22V50L28 53H10C8 53 7 50 7 46L8 25Z" fill="#FFFFFF" stroke="#1E293B" stroke-width="2" stroke-linejoin="round"/>
+              <!-- Large Front Windshield -->
+              <polygon points="10,24 28,24 27,36 9,36" fill="#93C5FD" stroke="#1E293B" stroke-width="1.8" stroke-linejoin="round"/>
+              <!-- Windshield Reflection & Wipers -->
+              <polygon points="12,26 19,26 15,34 11,34" fill="#E0F2FE" opacity="0.75"/>
+              <line x1="12" y1="35" x2="18" y2="33" stroke="#0F172A" stroke-width="1.4" stroke-linecap="round"/>
+              <line x1="20" y1="35" x2="26" y2="33" stroke="#0F172A" stroke-width="1.4" stroke-linecap="round"/>
+              <!-- Side Cab Window -->
+              <polygon points="31,24 40,25 40,36 31,37" fill="#64748B" stroke="#1E293B" stroke-width="1.6" stroke-linejoin="round"/>
+              <!-- Side Mirrors -->
+              <rect x="4" y="26" width="3" height="7" rx="1" fill="#0F172A"/>
+              <rect x="29" y="26" width="3" height="8" rx="1" fill="#0F172A"/>
+              <!-- Front Black Grille -->
+              <rect x="11" y="39" width="14" height="6" rx="1.5" fill="#1E293B"/>
+              <line x1="12" y1="41" x2="24" y2="41" stroke="#475569" stroke-width="1"/>
+              <line x1="12" y1="43" x2="24" y2="43" stroke="#475569" stroke-width="1"/>
+              <!-- Headlights with Amber Turn Signals -->
+              <polygon points="7,39 10,39 10,45 7,44" fill="#FDE047" stroke="#1E293B" stroke-width="1.2"/>
+              <polygon points="26,39 29,39 29,44 26,45" fill="#FB923C" stroke="#1E293B" stroke-width="1.2"/>
+              <!-- Heavy Black Front Bumper -->
+              <path d="M6 46H29L30 52H7L6 46Z" fill="#1E293B" stroke="#0F172A" stroke-width="1.5"/>
+              <rect x="14" y="48" width="7" height="2.5" rx="0.5" fill="#CBD5E1"/>
+              <!-- Black Wheel Arches & Detailed Alloy Wheels -->
+              <path d="M30 53C30 45 43 45 43 53" stroke="#0F172A" stroke-width="3.5" stroke-linecap="round"/>
+              <circle cx="36.5" cy="55" r="7.5" fill="#1E293B" stroke="#0F172A" stroke-width="2"/>
+              <circle cx="36.5" cy="55" r="3.5" fill="#CBD5E1"/>
+              <circle cx="36.5" cy="55" r="1.5" fill="#334155"/>
+              <circle cx="78" cy="51" r="7.5" fill="#1E293B" stroke="#0F172A" stroke-width="2"/>
+              <circle cx="78" cy="51" r="3.5" fill="#CBD5E1"/>
+              <circle cx="78" cy="51" r="1.5" fill="#334155"/>
             </svg>
           </div>
         </div>
@@ -221,8 +255,8 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({
         <>
           <>
           <>
-          <Polyline positions={mainPolyline} color="#0f172a" weight={8} opacity={0.85} />
-          <Polyline positions={mainPolyline} color="#0284c7" weight={5} opacity={0.9} />
+          <Polyline positions={mainPolyline} color="#0f172a" weight={8} opacity={0.85}  dashArray="8, 12" className="zepto-marching-dots" />
+          <Polyline positions={mainPolyline} color="#0284c7" weight={5} opacity={0.9}  dashArray="8, 12" className="zepto-marching-dots" />
           <Polyline
             positions={mainPolyline}
             color="#ffffff"
