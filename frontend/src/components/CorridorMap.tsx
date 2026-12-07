@@ -95,6 +95,36 @@ const FALLBACK_NH275: [number, number][] = [
   [12.2958, 76.6394],
 ];
 
+const createTruckIcon = (color: string, statusText: string) =>
+  L.divIcon({
+    className: 'custom-div-icon moving-truck-icon',
+    html: `
+      <div style="position:relative;width:42px;height:42px;display:flex;align-items:center;justify-content:center;">
+        <span style="position:absolute;inset:2px;border-radius:9999px;background:${color};opacity:0.28;animation:ping 1.6s cubic-bezier(0,0,0.2,1) infinite;"></span>
+        <div class="truck-svg-bob" style="position:relative;background:#0f172a;border:2.5px solid ${color};width:34px;height:34px;border-radius:9999px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,0.65);">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/>
+            <path d="M15 18H9"/>
+            <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/>
+            <circle cx="17" cy="18" r="2"/>
+            <circle cx="7" cy="18" r="2"/>
+          </svg>
+        </div>
+        <span style="position:absolute;bottom:-12px;background:#0f172a;border:1px solid ${color};color:#fff;font-size:8.5px;font-weight:800;padding:0 4px;border-radius:4px;letter-spacing:0.3px;">${statusText}</span>
+      </div>
+    `,
+    iconSize: [42, 42],
+    iconAnchor: [21, 21],
+  });
+
+const createHubIcon = () =>
+  L.divIcon({
+    className: 'custom-div-icon',
+    html: `<div style="background:#0284c7;border:2px solid #e0f2fe;color:#fff;font-size:9px;font-weight:800;padding:2px 5px;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,0.5);">HUB</div>`,
+    iconSize: [32, 20],
+    iconAnchor: [16, 10],
+  });
+
 export const CorridorMap: React.FC<CorridorMapProps> = ({
   shipments,
   facilities,
@@ -103,6 +133,12 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({
 }) => {
   const center: [number, number] = [12.635, 77.117];
   const mainPolyline = corridorPolyline && corridorPolyline.length > 1 ? corridorPolyline : FALLBACK_NH275;
+
+  const [tickStep, setTickStep] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setTickStep((t) => t + 1), 900);
+    return () => clearInterval(id);
+  }, []);
 
   const [glideStep, setGlideStep] = useState(0);
   useEffect(() => {
@@ -123,7 +159,10 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({
 
         {/* Primary OSRM NH-275 Expressway Polyline */}
         <>
-          <Polyline positions={mainPolyline} color="#1e293b" weight={6} opacity={0.85} />
+          <>
+          <Polyline positions={mainPolyline} color="#0f172a" weight={7} opacity={0.75} />
+          <Polyline positions={mainPolyline} color="#38bdf8" weight={3.5} opacity={0.95} dashArray="8, 10" className="zepto-dotted-route" />
+        </>
           <Polyline
             positions={mainPolyline}
             color="#38bdf8"
@@ -193,7 +232,7 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({
             const frac = ((glideStep % 4) / 4);
             return [p1[0] + (p2[0] - p1[0]) * frac, p1[1] + (p2[1] - p1[1]) * frac];
           })()}
-              icon={createTruckPin(pinColor, label, isCritical)}
+              icon={createTruckIcon(pinColor, isCrit ? 'ALERT' : isWarn ? 'SLOW' : 'LIVE')}
             >
               <Popup>
                 <div className="space-y-2 text-xs min-w-[210px]">

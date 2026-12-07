@@ -106,3 +106,21 @@
 .leaflet-marker-icon.smooth-truck-marker {
   transition: transform 1.1s linear !important;
 }
+
+
+@keyframes dashMarch {
+  to { stroke-dashoffset: -28; }
+}
+@keyframes truckBounce {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-2px); }
+}
+.zepto-dotted-route {
+  animation: dashMarch 0.9s linear infinite;
+}
+.leaflet-marker-icon.moving-truck-icon {
+  transition: transform 0.9s linear !important;
+}
+.truck-svg-bob {
+  animation: truckBounce 1.2s ease-in-out infinite;
+}

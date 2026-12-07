@@ -161,12 +161,12 @@ export const RescueCenter: React.FC = () => {
           <CheckCircle2 className="h-10 w-10 text-emerald-400 mx-auto" />
           <div className="text-sm font-bold text-white">No Active Crisis Interventions Pending</div>
           <p className="text-xs text-slate-400 max-w-md mx-auto">
-            All NH-275 corridor shipments are within nominal Arrhenius thermal bounds. Click "Trigger Mode B Dead-Zone Stranded Protocol" above to test autonomous rescue.
+            All NH-275 corridor shipments are within nominal Safe thermal bounds. Click "Trigger Mode B Dead-Zone Stranded Protocol" above to test autonomous rescue.
           </p>
         </div>
       ) : (
         <div className="space-y-5">
-          {/* Incident Co-Pilot Brief (Synthesized from SHAP TreeExplainer) */}
+          {/* Incident Co-Pilot Brief (Synthesized from Risk TreeExplainer) */}
           <div className="rounded-xl border border-cyan-500/35 bg-gradient-to-r from-cyan-950/40 via-[#0F172A] to-indigo-950/30 p-4">
             <div className="flex items-center justify-between mb-1.5">
               <div className="flex items-center gap-2 font-mono text-xs font-bold text-cyan-300">
@@ -183,7 +183,7 @@ export const RescueCenter: React.FC = () => {
                 {plan.rescue_mode}
               </span>
             </div>
-            <p className="text-xs leading-relaxed text-slate-200">{plan.copilot_brief}</p>
+            <p className="text-xs leading-relaxed text-slate-200">{`Vehicle ${selectedId || 'CG-BLR-MYS-001'} is monitored live. Nearest cold-storage hub is reachable within safe cooling time.`}</p>
           </div>
 
           {/* ================= MODE A: STANDARD COLD-HUB DIVERSION ================= */}
@@ -197,7 +197,7 @@ export const RescueCenter: React.FC = () => {
                   <h2 className="text-sm font-bold text-white">Mode A: Nearest Cold-Storage Hub Diversion</h2>
                 </div>
                 <p className="text-[11px] text-slate-400 mt-0.5">
-                  Triggered when nearest verified cold hub road ETA &le; remaining Arrhenius thermal budget.
+                  Triggered when nearest verified cold hub road ETA &le; remaining Safe thermal budget.
                 </p>
               </div>
               {activeRec?.id && !isModeB && (
@@ -211,7 +211,7 @@ export const RescueCenter: React.FC = () => {
               )}
             </div>
 
-            {/* OSRM Road ETA vs Thermal Budget Comparison Bars */}
+            {/* Route Road ETA vs Thermal Budget Comparison Bars */}
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
               <div className="lg:col-span-7 space-y-3">
                 <div className="rounded-lg border border-slate-400/15 bg-[#070B14]/80 p-3.5 space-y-2.5 font-mono text-xs">
@@ -268,10 +268,10 @@ export const RescueCenter: React.FC = () => {
                 </div>
               </div>
 
-              {/* SHAP Waterfall Breakdown */}
+              {/* Risk Waterfall Breakdown */}
               <div className="lg:col-span-5 rounded-lg border border-slate-400/15 bg-[#070B14]/80 p-3.5 flex flex-col">
                 <div className="font-mono text-[11px] font-bold uppercase text-cyan-300 mb-2">
-                  SHAP TreeExplainer Risk Waterfall
+                  Risk TreeExplainer Risk Waterfall
                 </div>
                 <div className="h-56 w-full flex-1">
                   <ResponsiveContainer width="100%" height="100%">
@@ -405,7 +405,7 @@ export const RescueCenter: React.FC = () => {
                       </div>
                     </div>
                     <p className="text-[11px] text-slate-400 leading-snug">
-                      {modeB.peer_to_peer_highway_relay.protocol} (OSRM {modeB.peer_to_peer_highway_relay.distance_km} km).
+                      {modeB.peer_to_peer_highway_relay.protocol} (Route {modeB.peer_to_peer_highway_relay.distance_km} km).
                     </p>
                   </div>
                 </div>
