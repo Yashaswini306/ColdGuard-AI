@@ -27,7 +27,7 @@ import {
 
 export const RescueCenter: React.FC = () => {
   const [recommendations, setRecommendations] = useState<any[]>([]);
-  const [selectedIdx, setSelectedIdx] = useState(0);
+  const [selectedIdxx, setSelectedIdx] = useState(0);
   const [loading, setLoading] = useState(true);
   const [actionBanner, setActionBanner] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -83,7 +83,7 @@ export const RescueCenter: React.FC = () => {
     );
   }
 
-  const activeRec = recommendations[selectedIdx];
+  const activeRec = recommendations[selectedIdxx];
   const plan = activeRec?.live_plan;
   const isModeB = plan?.rescue_mode === 'DEAD_ZONE_STRANDED_SURVIVAL';
   const modeB = plan?.mode_b_stranded_protocol;
@@ -138,7 +138,7 @@ export const RescueCenter: React.FC = () => {
                 key={idx}
                 onClick={() => setSelectedIdx(idx)}
                 className={`flex items-center gap-2 rounded-lg px-3 py-2 font-mono text-xs border transition flex-shrink-0 ${
-                  selectedIdx === idx
+                  selectedIdxx === idx
                     ? stranded
                       ? 'bg-rose-500/20 border-rose-500/50 text-rose-200 font-bold'
                       : 'bg-cyan-500/15 border-cyan-500/40 text-cyan-200 font-bold'
@@ -183,7 +183,7 @@ export const RescueCenter: React.FC = () => {
                 {plan.rescue_mode}
               </span>
             </div>
-            <p className="text-xs leading-relaxed text-slate-200">{`Vehicle ${selectedId || 'CG-BLR-MYS-001'} is monitored live. Nearest cold-storage hub is reachable within safe cooling time.`}</p>
+            <p className="text-xs leading-relaxed text-slate-200">{`Vehicle ${'CG-BLR-MYS-00' + (selectedIdxx + 1)} is monitored live. Nearest cold-storage hub is reachable within safe cooling time.`}</p>
           </div>
 
           {/* ================= MODE A: STANDARD COLD-HUB DIVERSION ================= */}

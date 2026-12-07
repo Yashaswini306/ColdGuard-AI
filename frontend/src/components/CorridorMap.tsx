@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Polyline } from 'react-leaflet';
 import L from 'leaflet';
 import { ColdStorageFacility } from '../types';
@@ -125,6 +125,43 @@ const createHubIcon = () =>
     iconAnchor: [16, 10],
   });
 
+
+const createProTruckIcon = (color: string, shortId: string, statusLabel: string) =>
+  L.divIcon({
+    className: 'custom-div-icon pro-truck-marker',
+    html: `
+      <div style="position:relative;display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-50%);">
+        <div style="position:relative;width:36px;height:36px;display:flex;align-items:center;justify-content:center;">
+          <span class="pro-radar-ring" style="position:absolute;inset:0;border-radius:9999px;border:2px solid ${color};background:${color}22;"></span>
+          <div style="position:relative;width:32px;height:32px;border-radius:9999px;background:linear-gradient(145deg,#0f172a,#1e293b);border:2px solid ${color};display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,0.6),0 0 12px ${color}55;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f8fafc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/>
+              <path d="M15 18H9"/>
+              <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/>
+              <circle cx="17" cy="18" r="2"/>
+              <circle cx="7" cy="18" r="2"/>
+            </svg>
+          </div>
+        </div>
+        <div style="margin-top:3px;display:flex;align-items:center;gap:4px;background:rgba(15,23,42,0.92);backdrop-filter:blur(6px);border:1px solid ${color}88;padding:1px 6px;border-radius:9999px;box-shadow:0 4px 10px rgba(0,0,0,0.5);white-space:nowrap;">
+          <span style="width:6px;height:6px;border-radius:9999px;background:${color};display:inline-block;"></span>
+          <span style="color:#f8fafc;font-size:9px;font-weight:700;letter-spacing:0.3px;">${shortId}</span>
+          <span style="color:${color};font-size:8.5px;font-weight:800;">${statusLabel}</span>
+        </div>
+      </div>
+    `,
+    iconSize: [0, 0],
+    iconAnchor: [0, 0],
+  });
+
+const createProHubIcon = () =>
+  L.divIcon({
+    className: 'custom-div-icon',
+    html: `<div style="transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:9999px;background:rgba(15,23,42,0.9);border:1.5px solid #38bdf8;box-shadow:0 2px 8px rgba(0,0,0,0.45);" title="Cold Storage Hub"><div style="width:7px;height:7px;border-radius:9999px;background:#38bdf8;"></div></div>`,
+    iconSize: [0, 0],
+    iconAnchor: [0, 0],
+  });
+
 export const CorridorMap: React.FC<CorridorMapProps> = ({
   shipments,
   facilities,
@@ -133,6 +170,12 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({
 }) => {
   const center: [number, number] = [12.635, 77.117];
   const mainPolyline = corridorPolyline && corridorPolyline.length > 1 ? corridorPolyline : FALLBACK_NH275;
+
+  const [glideTick, setGlideTick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setGlideTick((t) => t + 1), 1000);
+    return () => clearInterval(id);
+  }, []);
 
   const [tickStep, setTickStep] = useState(0);
   useEffect(() => {
@@ -160,7 +203,7 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({
         {/* Primary OSRM NH-275 Expressway Polyline */}
         <>
           <>
-          <Polyline positions={mainPolyline} color="#0f172a" weight={7} opacity={0.75} />
+          <Polyline positions={mainPolyline} color="#38bdf8" weight={4} opacity={0.95} dashArray="6, 12" className="pro-dotted-route" />
           <Polyline positions={mainPolyline} color="#38bdf8" weight={3.5} opacity={0.95} dashArray="8, 10" className="zepto-dotted-route" />
         </>
           <Polyline
@@ -232,7 +275,7 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({
             const frac = ((glideStep % 4) / 4);
             return [p1[0] + (p2[0] - p1[0]) * frac, p1[1] + (p2[1] - p1[1]) * frac];
           })()}
-              icon={createTruckIcon(pinColor, isCrit ? 'ALERT' : isWarn ? 'SLOW' : 'LIVE')}
+              icon={createProTruckIcon(pinColor, (s.tracking_code || 'TRK').slice(-3), s.risk_level === 'CRITICAL' ? 'ALERT' : s.risk_level === 'HIGH' ? 'WARM' : 'SAFE')}
             >
               <Popup>
                 <div className="space-y-2 text-xs min-w-[210px]">
