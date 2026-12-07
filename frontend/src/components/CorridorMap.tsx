@@ -26,7 +26,7 @@ const createTruckPin = (color: string, label: string, isCritical: boolean) => {
             <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/>
             <circle cx="17" cy="18" r="2"/>
             <circle cx="7" cy="18" r="2"/>
-          </svg>
+          </g></svg>
         </div>
         <span style="position:absolute;bottom:-13px;background:#0f172a;border:1px solid ${color};color:#f8fafc;font-size:9px;font-weight:700;padding:0px 4px;border-radius:4px;white-space:nowrap;">${label}</span>
       </div>
@@ -108,7 +108,7 @@ const createTruckIcon = (color: string, statusText: string) =>
             <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/>
             <circle cx="17" cy="18" r="2"/>
             <circle cx="7" cy="18" r="2"/>
-          </svg>
+          </g></svg>
         </div>
         <span style="position:absolute;bottom:-12px;background:#0f172a;border:1px solid ${color};color:#fff;font-size:8.5px;font-weight:800;padding:0 4px;border-radius:4px;letter-spacing:0.3px;">${statusText}</span>
       </div>
@@ -134,7 +134,7 @@ const createProTruckIcon = (color: string, shortId: string, statusLabel: string)
         <div style="position:relative;width:58px;height:46px;display:flex;align-items:center;justify-content:center;">
           <span class="pro-radar-ring" style="position:absolute;inset:4px;border-radius:9999px;background:${color}22;border:1.5px solid ${color};"></span>
           <div class="cartoon-truck-body" style="position:relative;filter:drop-shadow(0 6px 8px rgba(15,23,42,0.55));">
-            <svg width="56" height="44" viewBox="0 0 96 74" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <svg width="56" height="44" viewBox="0 0 96 74" fill="none" xmlns="http://www.w3.org/2000/svg"><g transform="translate(96, 0) scale(-1, 1)">
               <!-- Ground Shadow -->
               <ellipse cx="48" cy="66" rx="38" ry="5" fill="rgba(15,23,42,0.4)"/>
               <!-- Rear & Front Far Wheels -->
@@ -191,7 +191,7 @@ const createProTruckIcon = (color: string, shortId: string, statusLabel: string)
               <circle cx="78" cy="51" r="7.5" fill="#1E293B" stroke="#0F172A" stroke-width="2"/>
               <circle cx="78" cy="51" r="3.5" fill="#CBD5E1"/>
               <circle cx="78" cy="51" r="1.5" fill="#334155"/>
-            </svg>
+            </g></svg>
           </div>
         </div>
         <div style="margin-top:-2px;display:flex;align-items:center;gap:4px;background:rgba(15,23,42,0.95);border:1.5px solid ${color};padding:1px 7px;border-radius:9999px;box-shadow:0 3px 8px rgba(0,0,0,0.55);white-space:nowrap;">
