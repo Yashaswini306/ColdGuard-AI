@@ -60,3 +60,35 @@ flowchart LR
     style P2 fill:#1e1b4b,stroke:#06b6d4,color:#fff
     style P3 fill:#1e1b4b,stroke:#f59e0b,color:#fff
     style P4 fill:#1e1b4b,stroke:#10b981,color:#fff
+flowchart TB
+    subgraph T3["🌐 TIER 3: Presentation & Control Room (React & Leaflet Portal — Vercel)"]
+        direction LR
+        UI1["🗺️ NH-275 Corridor Map\n(Leaflet.js + OpenStreetMap)"]
+        UI2["🧪 Thermal Digital Twin\n('What-If' Delay & Heat Sliders)"]
+        UI3["🚨 One-Click Rescue Center\n(Mode A/B + SHAP Waterfall)"]
+        UI4["📊 Dataset Analyzer & ESG Ledger\n(CSV Upload + QR/SHA-256)"]
+        UI5["🔐 JWT Role-Based Auth\n(Manager & Admin RBAC)"]
+    end
+
+    subgraph T2["⚙️ TIER 2: Intelligence & API Engine (FastAPI & ML — Render)"]
+        direction LR
+        API1["⚡ FastAPI REST + WebSockets\n(Sub-100ms Live Telemetry Stream)"]
+        API2["🌲 XGBoost + ExtraTrees\n(30-Min Thermal Forecasting)"]
+        API3["🛡️ Isolation Forest + SHAP\n(Anomaly Detection & Explainability)"]
+        API4["🧬 Arrhenius & OSRM Router\n(Shelf-Life Kinetics + Free Road ETAs)"]
+    end
+
+    subgraph T1["🗄️ TIER 1: Data & Feature Core (SQLite & Pandas Pipeline)"]
+        direction LR
+        DB1["💾 SQLite + SQLAlchemy ORM\n(Fleet State, Incidents & SHA-256 Logs)"]
+        DB2["📈 Rolling 15m Trend Vectors\n(ΔT/Δt Slope, Rolling Std, Humidity Rate)"]
+        DB3["🧹 CSV / Excel Normalizer\n(Auto-Schema Mapping for Kaggle Datasets)"]
+    end
+
+    T1 <==>|SQLAlchemy & Pandas Vectors| T2
+    T2 <==>|WebSocket Stream & REST JSON| T3
+
+    style T3 fill:#0f172a,stroke:#38bdf8,color:#f8fafc
+    style T2 fill:#1e1b4b,stroke:#818cf8,color:#f8fafc
+    style T1 fill:#064e3b,stroke:#34d399,color:#f8fafc
+
